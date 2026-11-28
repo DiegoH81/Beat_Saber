@@ -71,11 +71,11 @@ var _tutorial_beam_index: int = 0
 @export_category("Special Enemy")
 @export_range(0.0, 1.0) var second_special_chance: float = 0.35
 @export var special_color: Color = Color(1.0, 0.8, 0.0)
-@export_range(0.1, 3.0, 0.05) var special_speed_multiplier: float = 0.85
+@export_range(0.1, 3.0, 0.05) var special_speed_multiplier: float = 0.75
 
 @export_category("Armored Enemy")
 ## Probabilidad de que un cubo venga blindado (solo con P2 conectado).
-@export_range(0.0, 1.0) var armored_chance: float = 0.08
+@export_range(0.0, 1.0) var armored_chance: float = 0.10
 @export var armored_color: Color = Color(0.62, 0.25, 1.0)
 
 var notes: Array[Enemy]
@@ -268,6 +268,7 @@ func _physics_process(delta: float) -> void:
 			speed *= special_speed_multiplier
 			_apply_special_color(enemy)
 		elif enemy.is_in_group(ARMORED_GROUP):
+			speed *= special_speed_multiplier
 			_tint(enemy, armored_color)
 
 		enemy.movement.velocity = speed
