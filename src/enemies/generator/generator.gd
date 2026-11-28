@@ -60,6 +60,9 @@ var _beam_effects := BeamEffects.new()
 @export var tutorial_pair_specials: PackedFloat32Array = [62.0, 68.0, 74.0]
 ## Desde aquí los amarillos vuelven a ser al azar.
 @export var tutorial_random_from: float = 78.0
+## Cubos blindados del tutorial (segundos de la canción); después del
+## tutorial_random_from vuelven a salir al azar.
+@export var tutorial_armored: PackedFloat32Array = [53.0, 56.5]
 ## Momento en que impacta cada rayo del tutorial; después vuelve el intervalo normal.
 @export var tutorial_beam_times: PackedFloat32Array = [32.0, 44.0]
 
@@ -71,7 +74,7 @@ var _tutorial_beam_index: int = 0
 @export_range(0.1, 3.0, 0.05) var special_speed_multiplier: float = 0.85
 
 @export_category("Armored Enemy")
-## Probabilidad de que un cubo venga blindado (solo con P2 conectado, nunca en el tutorial).
+## Probabilidad de que un cubo venga blindado (solo con P2 conectado).
 @export_range(0.0, 1.0) var armored_chance: float = 0.08
 @export var armored_color: Color = Color(0.62, 0.25, 1.0)
 
@@ -137,7 +140,7 @@ func roll_specials() -> PackedInt32Array:
 		indices.append(-(i + 1))
 	return indices
 
-func _roll_armored(specials: PackedInt32Array) -> PackedInt32Array:
+func _roll_armored(specials: PackedInt32Array, from_time: float = ARMORED_START) -> PackedInt32Array:
 	var armored := PackedInt32Array()
 	var special_times: Array[float] = []
 	for i in specials:
@@ -145,7 +148,7 @@ func _roll_armored(specials: PackedInt32Array) -> PackedInt32Array:
 	var last_time := -INF
 	for i in notes.size():
 		var t := notes[i].exect_time
-		if t < ARMORED_START or t >= duration_max or t - last_time < ARMORED_MIN_GAP:
+		if t < from_time or t >= duration_max or t - last_time < ARMORED_MIN_GAP:
 			continue
 		if specials.has(i) or special_times.any(func(st: float) -> bool: return absf(st - t) < ARMORED_SPECIAL_CLEARANCE):
 			continue
@@ -173,6 +176,15 @@ func _roll_tutorial_specials() -> PackedInt32Array:
 				special_indices.append(j)
 				break
 	special_indices.append_array(_roll_random_specials(tutorial_random_from))
+
+	var armored := PackedInt32Array()
+	for t in tutorial_armored:
+		var i := _note_nearest(t)
+		if i >= 0 and not special_indices.has(i) and not armored.has(i):
+			armored.append(i)
+	armored.append_array(_roll_armored(special_indices, tutorial_random_from))
+	for i in armored:
+		special_indices.append(-(i + 1))
 	return special_indices
 
 func _note_nearest(t: float) -> int:

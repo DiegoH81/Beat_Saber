@@ -22,6 +22,8 @@ const STEPS := [
 		"text": "Destrúyelos antes de que lleguen: el P1 no puede cortarlos"},
 	{"from": 28.5, "to": 36.0, "title": "RAYO",
 		"text": "Cuando el rayo se cargue, pulsa {ESPACIO} para activar el escudo"},
+	{"from": 51.0, "to": 59.5, "title": "CUBOS MORADOS",
+		"text": "Dispárales para quitarles el blindaje: así el P1 puede cortarlos"},
 ]
 
 @onready var _level := get_parent() as Level
