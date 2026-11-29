@@ -2,6 +2,7 @@
 extends CanvasLayer
 
 const ShieldCutEffect := preload("res://src/ui/shield_cut_effect.gd")
+const TurretDanger := preload("res://src/ui/turret_danger/turret_danger.gd")
 const SHIELD_DARKENING := {&"normal": 0.57, &"hover": 0.51, &"pressed": 0.51, &"disabled": 0.60}
 
 @export var turret_controller: TurrentController
@@ -25,8 +26,7 @@ var _warning_button: Button
 var _station_flash: ColorRect
 var _station_flash_tween: Tween
 var _buff_tween: Tween
-var _danger: Control
-var _danger_tween: Tween
+var _danger: TurretDanger
 var _danger_target := -1
 var _buff_rest_y: float
 
@@ -102,47 +102,18 @@ func _on_station_attack_changed(index: int, state: TurrentController.StationStat
 
 
 func _build_danger_warning() -> void:
-	_danger = VBoxContainer.new()
+	_danger = TurretDanger.new()
 	_danger.name = "TurretDanger"
-	_danger.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_danger.visible = false
-	(_danger as VBoxContainer).alignment = BoxContainer.ALIGNMENT_CENTER
-	_danger.add_theme_constant_override("separation", 0)
 	add_child(_danger)
-	_danger.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	_danger.offset_top = 110.0
-	_danger.offset_left = -300.0
-	_danger.offset_right = 300.0
-
-	_danger_text(_danger, 72).text = "PELIGRO"
-	_danger_text(_danger, 30).text = "CAMBIA DE POSICIÓN"
-
-func _danger_text(parent: Control, font_size: int) -> Label:
-	var label := Label.new()
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.add_theme_font_size_override("font_size", font_size)
-	label.add_theme_color_override("font_color", Color(1.0, 0.12, 0.15))
-	label.add_theme_color_override("font_outline_color", Color(0.12, 0.0, 0.01, 0.9))
-	label.add_theme_constant_override("outline_size", 6)
-	parent.add_child(label)
-	return label
 
 func _show_danger(index: int, _button: Button) -> void:
 	_danger_target = index
+	_danger.start(TurrentController.STATION_WARNING_TIME)
 	_danger.visible = index == turret_controller.current_index
-	_danger.modulate.a = 1.0
-	if _danger_tween:
-		_danger_tween.kill()
-	_danger_tween = create_tween().set_loops()
-	_danger_tween.tween_property(_danger, "modulate:a", 0.2, 0.18)
-	_danger_tween.tween_property(_danger, "modulate:a", 1.0, 0.18)
 
 func _hide_danger(_button: Button) -> void:
 	_danger_target = -1
-	if _danger_tween:
-		_danger_tween.kill()
-	_danger.visible = false
+	_danger.stop()
 
 func _on_buff_collected(kind: String, ammo_gained: int) -> void:
 	var accent := Color(0.96, 0.77, 0.53)

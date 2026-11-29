@@ -77,7 +77,6 @@ var _station_target := -1
 var _station_timer := STATION_ATTACK_INTERVAL
 
 @export var ui_turret: CanvasLayer
-## Posición del holograma de munición relativa a la cabeza de la torreta.
 @export var ammo_hologram_offset := Vector3(0.42, 0.20, -0.30)
 
 @export var ray_length: float = 100.0

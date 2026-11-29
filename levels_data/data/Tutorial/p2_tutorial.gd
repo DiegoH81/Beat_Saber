@@ -1,29 +1,23 @@
 extends Node3D
 
-## Tutorial del P2: todo va por tiempo de la canción, nada espera al jugador.
-## El Generator (tutorial_mode) pone los amarillos y los rayos en segundos fijos
-## y aquí solo se muestra el texto que toca en cada tramo.
-
 const PRACTICE_POWERUP_DELAY := 1.0
 const PRACTICE_POWERUP_FALL := 7.0
 const KEY_COLOR := "#c9a6ff"
 const FADE_TIME := 0.25
 const GLOW_COLOR := Color(0.72, 0.38, 1.0)
-## El aviso de PELIGRO dura 2.2 s, así que la torreta cae a los ~50 s.
 const FIRST_STATION_ATTACK := 48.0
 
-## {TECLA} se dibuja como tecla resaltada.
 const STEPS := [
 	{"from": 1.0, "to": 8.5, "title": "POTENCIADORES",
 		"text": "Dispárales para activarlos: balas, cadencia o x2 puntos para el P1"},
 	{"from": 9.0, "to": 13.5, "title": "BALAS",
 		"text": "Si te quedas sin balas, pulsa {R} para recargar"},
 	{"from": 14.5, "to": 26.0, "title": "CUBOS AMARILLOS",
-		"text": "Destrúyelos antes de que lleguen: el P1 no puede cortarlos"},
+		"text": "Destrúyelos antes de que lleguen, el P1 no puede cortarlos"},
 	{"from": 28.5, "to": 36.0, "title": "RAYO",
 		"text": "Cuando el rayo se cargue, pulsa {ESPACIO} para activar el escudo"},
 	{"from": 51.0, "to": 59.5, "title": "CUBOS MORADOS",
-		"text": "Dispárales para quitarles el blindaje: así el P1 puede cortarlos"},
+		"text": "Dispárales para quitarles el blindaje, así el P1 puede cortarlos"},
 ]
 
 @onready var _level := get_parent() as Level
@@ -81,7 +75,7 @@ func _show_step(index: int) -> void:
 	if index < 0:
 		_fade.tween_property(_coach, "modulate:a", 0.0, FADE_TIME)
 		return
-	_title.text = "TUTORIAL  —  %s" % STEPS[index].title
+	_title.text = "TUTORIAL - %s" % STEPS[index].title
 	_text.text = "[center]%s[/center]" % _format_keys(STEPS[index].text)
 	_coach.modulate.a = 0.0
 	_coach.position.y = _coach_rest_y() + 12.0
@@ -147,7 +141,6 @@ func _build_coach() -> void:
 	_coach.offset_right = 450.0
 	_coach.modulate.a = 0.0
 
-	# Resplandor morado que respira en los bordes.
 	var glow := create_tween().set_loops().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	glow.tween_method(_set_glow.bind(style), 0.0, 1.0, 1.1)
 	glow.tween_method(_set_glow.bind(style), 1.0, 0.0, 1.1)
