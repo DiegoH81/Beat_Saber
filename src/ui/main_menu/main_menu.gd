@@ -74,20 +74,26 @@ func _on_tutorial_button_pressed() -> void:
 
 
 func _ready() -> void:
-	MatchMetrics.open_host_menu()
 	if not multiplayer.is_server():
 		$CameraPath/CameraFollow/CameraPivot/Camera3D.current = true
-	else:
-		var _finding_ip: String = ""
-		for addr in IP.get_local_addresses():
-			if addr.begins_with("192.168.") or addr.begins_with("10."):
-				_finding_ip = addr
-			if addr.begins_with("172."):
-				var second := int(addr.split(".")[1])
-				if second >= 16 and second <= 31:
-					_finding_ip = addr
+		$CameraPath/CameraFollow/CameraPivot/Camera3D/WaitingPanel.show()
+		for control: Node3D in [play_button, pop_up_3d, $TitleMainMenu, $TitleLevels, ip] + level_buttons.values():
+			control.hide()
+			control.process_mode = Node.PROCESS_MODE_DISABLED
+		set_process(false)
+		return
 
-		(ip.mesh as TextMesh).text = "IP: " + _finding_ip
+	MatchMetrics.open_host_menu()
+	var _finding_ip: String = ""
+	for addr in IP.get_local_addresses():
+		if addr.begins_with("192.168.") or addr.begins_with("10."):
+			_finding_ip = addr
+		if addr.begins_with("172."):
+			var second := int(addr.split(".")[1])
+			if second >= 16 and second <= 31:
+				_finding_ip = addr
+
+	(ip.mesh as TextMesh).text = "IP: " + _finding_ip
 
 	play_button.is_enabled = false
 	pop_up_3d.visible = true

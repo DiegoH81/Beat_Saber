@@ -155,6 +155,14 @@ scale_max = 0.049999997
 [sub_resource type="QuadMesh" id="QuadMesh_mmd50"]
 size = Vector2(0.1, 0.1)
 
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_waiting"]
+shading_mode = 0
+albedo_color = Color(0.095, 0.063, 0.16, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_waiting"]
+material = SubResource("StandardMaterial3D_waiting")
+size = Vector3(1.75, 0.44, 0.06)
+
 [node name="MainMenu3d" type="Node3D" unique_id=1344789317 node_paths=PackedStringArray("ip")]
 script = ExtResource("1_mmd50")
 ip = NodePath("IP")
@@ -194,6 +202,20 @@ transform = Transform3D(-0.89497095, -1.8627506e-09, 0.44613546, -0.029441267, 0
 [node name="Camera3D" type="Camera3D" parent="CameraPath/CameraFollow/CameraPivot" unique_id=1036689133]
 transform = Transform3D(0.5980836, 0.035530064, 0.80065364, -0.059164394, 0.9982555, -0.000103313476, -0.7992548, -0.04730783, 0.5991416, -0.01939106, 0.65722287, -0.038899183)
 current = true
+
+[node name="WaitingPanel" type="MeshInstance3D" parent="CameraPath/CameraFollow/CameraPivot/Camera3D"]
+position = Vector3(0, 0, -1.5)
+visible = false
+cast_shadow = 0
+mesh = SubResource("BoxMesh_waiting")
+
+[node name="Message" type="Label3D" parent="CameraPath/CameraFollow/CameraPivot/Camera3D/WaitingPanel"]
+position = Vector3(0, 0, 0.035)
+pixel_size = 0.0024
+modulate = Color(0.8, 0.71, 1, 1)
+text = "El jugador 1 está escogiendo el nivel.\n¡Espera!"
+font_size = 32
+outline_size = 0
 
 [node name="TitleMainMenu" type="MeshInstance3D" parent="." unique_id=999181946]
 transform = Transform3D(-0.8802697, -0.030591832, -0.47348642, -0.0018855383, 0.998137, -0.060983907, 0.4744699, -0.052789506, -0.8786874, -0.9785441, 1.0653158, -2.4267251)
