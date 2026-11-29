@@ -283,7 +283,7 @@ bus = &"SFX"
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 5.238393)
 
 [node name="Turret1" type="Camera3D" parent="TurretController/Turrets" unique_id=1987414570]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.6650286, -4.573973)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4, -3)
 
 [node name="Turret2" type="Camera3D" parent="TurretController/Turrets" unique_id=1939579556]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.2715473, 1.3875802, -4.573973)

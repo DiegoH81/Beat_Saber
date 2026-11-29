@@ -46,6 +46,8 @@ func start_song(special_indices: PackedInt32Array) -> void:
 		player_vr.is_paused = false
 		if pause_menu:
 			player_vr.pause.connect(pause_menu.pause)
+	if turret_controller:
+		turret_controller.start_turret_pose_sync()
 	AudioManager.resume_music()
 	AudioManager.play_prepared_music()
 	if song_start_sequence.is_valid():
