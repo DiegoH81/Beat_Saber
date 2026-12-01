@@ -139,7 +139,6 @@ func sync_state_to(peer_id: int) -> void:
 		_start_level.rpc_id(peer_id, current_level_id, _round_id)
 
 
-# Client -> Sv
 @rpc("any_peer", "call_remote", "reliable")
 func _request_level_on_server(level_id: String) -> void:
 	if multiplayer.is_server():
@@ -152,7 +151,6 @@ func _request_menu_on_server() -> void:
 		_dispatch_menu()
 
 
-# Sever -> All
 @rpc("authority", "call_local", "reliable")
 func _start_level(level_id: String, round_id: int) -> void:
 	if multiplayer.is_server():
@@ -248,7 +246,6 @@ func _is_valid_level_id(level_id: String) -> bool:
 		and FileAccess.file_exists(LEVELS_PATH + "data/" + level_id + "/level.json")
 
 
-# Transitions
 func to_menu_s2() -> void:
 	if not is_instance_valid(scene_container):
 		push_warning("SceneManager: to_menu_s2 sin scene_container.")

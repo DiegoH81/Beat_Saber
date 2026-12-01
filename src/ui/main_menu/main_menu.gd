@@ -21,7 +21,6 @@ extends Node3D
 	"Seven_nation_army": $SevenNationArmyButton,
 }
 
-# Teclas -> nivel (para el toggle de debug)
 const KEY_LEVELS := {
 	KEY_1: "Vivaldi_four_seasons",
 	KEY_2: "Sing_Sing_Sing",
@@ -30,7 +29,6 @@ const KEY_LEVELS := {
 }
 
 
-# ───────────── Transiciones ─────────────
 
 func go_to_level_selector() -> void:
 	var tween = create_tween().set_parallel(true)
@@ -136,7 +134,6 @@ func _request_toggle_level(level_id: String) -> void:
 		_toggle_level_on_server.rpc_id(1, level_id)
 
 
-# Cliente -> Servidor
 @rpc("any_peer", "call_remote", "reliable")
 func _toggle_level_on_server(level_id: String) -> void:
 	if not multiplayer.is_server():
@@ -145,7 +142,6 @@ func _toggle_level_on_server(level_id: String) -> void:
 	_toggle_level_on_clients.rpc(level_id)
 
 
-# Servidor -> Clientes
 @rpc("authority", "call_remote", "reliable")
 func _toggle_level_on_clients(level_id: String) -> void:
 	_apply_toggle_level(level_id)

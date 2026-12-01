@@ -13,13 +13,11 @@ const SEGMENT_HEIGHT := 0.021
 const BAR_WIDTH := 0.368
 const BAR_Y := -0.070
 const HOLOGRAM_SCALE := 1.3
-## Esquinas: chaflán, largo de cada brazo y grosor de la línea.
 const CHAMFER := 0.040
 const BRACKET_ARM_X := 0.064
 const BRACKET_ARM_Y := 0.026
 const BRACKET_WIDTH := 0.0046
 const CAPTION_Y := 0.080
-## El número termina en COUNT_X y el máximo empieza en MAX_X, con la misma línea base.
 const COUNT_X := -0.016
 const MAX_X := 0.006
 const BASELINE_Y := -0.030
@@ -113,7 +111,6 @@ func _show_message(text: String) -> void:
 	_halo.position = Vector3(0, MESSAGE_Y, 0.001)
 
 
-## Altura a la que va un Label3D centrado para que su línea base quede en baseline.
 func _y_for_baseline(label: Label3D, baseline: float) -> float:
 	var ascent := label.font.get_ascent(label.font_size)
 	var descent := label.font.get_descent(label.font_size)
@@ -159,7 +156,6 @@ func _pulse() -> void:
 	_pulse_tween.tween_property(_count, "scale", Vector3.ONE, 0.08)
 
 
-# Construcción ---------------------------------------------------------------
 
 func _build() -> void:
 	_root = Node3D.new()
@@ -188,7 +184,6 @@ func _build() -> void:
 	_refresh()
 
 
-## Fondo rectangular con las cuatro esquinas cortadas.
 func _panel_mesh() -> ArrayMesh:
 	var half := PANEL_SIZE * 0.5
 	var points := PackedVector2Array([
@@ -203,7 +198,6 @@ func _panel_mesh() -> ArrayMesh:
 	return _triangles(vertices)
 
 
-## Las cuatro esquinas brillantes, dibujadas a partir de la superior derecha.
 func _bracket_mesh() -> ArrayMesh:
 	var half := PANEL_SIZE * 0.5
 	var miter := BRACKET_WIDTH * 0.414
@@ -234,7 +228,6 @@ func _triangles(vertices: PackedVector3Array) -> ArrayMesh:
 	return mesh
 
 
-## Degradado circular para el resplandor detrás del número.
 func _halo_texture() -> GradientTexture2D:
 	var gradient := Gradient.new()
 	gradient.set_color(0, Color(1, 1, 1, 1))

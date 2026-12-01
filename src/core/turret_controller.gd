@@ -41,7 +41,6 @@ signal station_attack_changed(index: int, state: StationState)
 @export var min_fire_cooldown: float = 0.05
 @export var ammo_per_powerup: int = 10
 @export var fire_rate_bonus: float = 0.05
-## Probabilidad de que un corte del P1 le dé balas al P2, y cuántas.
 @export_range(0.0, 1.0) var p1_ammo_chance: float = 0.3
 @export var p1_ammo_amount: int = 2
 
@@ -271,7 +270,6 @@ func start_station_attacks(song: Generator) -> void:
 		_station_song = song
 		song.song_ended.connect(_stop_station_attacks, CONNECT_ONE_SHOT)
 
-## Retrasa el primer ataque a la torreta (el tutorial lo pone después del rayo).
 func delay_first_station_attack(seconds: float) -> void:
 	_station_timer = seconds
 
@@ -440,7 +438,6 @@ func raycast_from_camera() -> void:
 	if current_turret.is_current():
 		_play_recoil()
 
-## Servidor: tira la probabilidad y, si sale, le manda balas al P2.
 func try_grant_p1_ammo() -> void:
 	if multiplayer.is_server() and randf() < p1_ammo_chance:
 		_grant_p1_ammo.rpc(p1_ammo_amount)
@@ -599,8 +596,6 @@ func shield_distance(lane: int, start: Vector3, direction: Vector3) -> float:
 		return 0.0
 	return direction.dot(shields[index].global_position - start)
 
-# Un solo escudo: activa los 12 paneles a la vez y bloquea el rayo en
-# cualquier carril.
 func activate_shield() -> void:
 	if multiplayer.is_server() or shields.is_empty() or is_shield_up():
 		return

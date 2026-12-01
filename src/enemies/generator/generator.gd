@@ -25,7 +25,6 @@ var _beam_checkpoint: float
 var _beam_travel: Tween
 
 const SPECIAL_GROUP := "special_enemy"
-## Cubos blindados: el P1 no puede cortarlos hasta que el P2 les dispara.
 const ARMORED_GROUP := "armored_enemy"
 const ARMORED_START := 6.0
 const ARMORED_MIN_GAP := 2.5
@@ -52,18 +51,11 @@ var _beam_effects := BeamEffects.new()
 @export var points: Array[Node3D]
 
 @export_category("Tutorial")
-## En el tutorial los amarillos y los rayos salen a tiempos fijos de la canción.
 @export var tutorial_mode: bool = false
-## Amarillos sueltos, uno a la vez (segundos de la canción).
 @export var tutorial_single_specials: PackedFloat32Array = [16.5, 20.5, 24.5]
-## Pares de amarillos casi juntos.
 @export var tutorial_pair_specials: PackedFloat32Array = [62.0, 68.0, 74.0]
-## Desde aquí los amarillos vuelven a ser al azar.
 @export var tutorial_random_from: float = 78.0
-## Cubos blindados del tutorial (segundos de la canción); después del
-## tutorial_random_from vuelven a salir al azar.
 @export var tutorial_armored: PackedFloat32Array = [53.0, 56.5]
-## Momento en que impacta cada rayo del tutorial; después vuelve el intervalo normal.
 @export var tutorial_beam_times: PackedFloat32Array = [32.0, 44.0]
 
 var _tutorial_beam_index: int = 0
@@ -74,7 +66,6 @@ var _tutorial_beam_index: int = 0
 @export_range(0.1, 3.0, 0.05) var special_speed_multiplier: float = 0.75
 
 @export_category("Armored Enemy")
-## Probabilidad de que un cubo venga blindado (solo con P2 conectado).
 @export_range(0.0, 1.0) var armored_chance: float = 0.10
 @export var armored_color: Color = Color(0.62, 0.25, 1.0)
 
@@ -115,7 +106,6 @@ func destroy_note(i: int) -> bool:
 		e.queue_free()
 	return true
 
-# Servidor -> clientes
 @rpc("authority", "call_remote", "reliable")
 func resolve_note_remote(i: int, hit: bool) -> void:
 	if i < 0 or i >= notes.size():
@@ -130,8 +120,6 @@ func resolve_note_remote(i: int, hit: bool) -> void:
 		AudioManager.play_sfx("swing_audios_sword/swing_%d" % randi_range(1, 24), e.global_position)
 	e.queue_free()
 
-## Devuelve los amarillos como índices normales y los blindados como -(i + 1),
-## para viajar en el mismo arreglo que ya se manda al P2 al empezar.
 func roll_specials() -> PackedInt32Array:
 	if tutorial_mode:
 		return _roll_tutorial_specials()
@@ -256,7 +244,6 @@ func _physics_process(delta: float) -> void:
 		return
 
 	if not is_instance_valid(notes[index]) or notes[index].is_queued_for_deletion():
-		# El servidor ya resolvió este cubo antes de que apareciera aquí.
 		index += 1
 	elif duration >= notes[index].exect_time:
 		var enemy: Enemy = notes[index]
@@ -287,7 +274,6 @@ func _apply_special_color(node: Node) -> void:
 
 func _beam_due() -> bool:
 	if tutorial_mode and _tutorial_beam_index < tutorial_beam_times.size():
-		# Arranca el aviso a tiempo para que el rayo salga en el segundo indicado.
 		var start_at := tutorial_beam_times[_tutorial_beam_index] - warn_yellow_time - warn_red_time
 		if duration < start_at:
 			return false
@@ -295,9 +281,7 @@ func _beam_due() -> bool:
 		return true
 	return _beam_timer >= beam_interval
 
-# Blindaje -------------------------------------------------------------------
 
-## El P2 le disparó: se quita el blindaje y el cubo vuelve a su color normal.
 @rpc("any_peer", "call_local", "reliable")
 func break_armor(i: int) -> void:
 	if i < 0 or i >= notes.size():

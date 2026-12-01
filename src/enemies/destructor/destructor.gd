@@ -9,7 +9,6 @@ func _on_area_entered(area: Area3D) -> void:
 	if not area is Enemy or area.is_queued_for_deletion():
 		return
 	var is_sword := name == "SwordDestructor"
-	# Amarillos y blindados: la espada los atraviesa sin cortarlos.
 	if is_sword and (area.is_in_group(Generator.SPECIAL_GROUP) or area.is_in_group(Generator.ARMORED_GROUP)):
 		return
 
@@ -34,7 +33,6 @@ func _on_area_entered(area: Area3D) -> void:
 
 	_notify_clients(note_index, is_sword)
 
-# Cada corte del P1 tiene una probabilidad de darle balas al P2.
 func _maybe_reward_p2() -> void:
 	if multiplayer.get_peers().is_empty():
 		return

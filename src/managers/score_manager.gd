@@ -12,8 +12,6 @@ const BEAM_MISS_COST: float = 0.25
 var current_score: int = 0
 var current_combo: int = 0
 var misses: float = 0.0
-## En el tutorial los errores del P2 (amarillos y rayos) no cuentan, para que
-## el P2 no le reinicie el nivel al P1 mientras aprende.
 var ignore_p2_errors: bool = false
 
 
@@ -64,7 +62,6 @@ func add_hit(amount: int = 1) -> void:
 	multiplier_updated.emit(progress, multiplier_level, just_leveled_up)
 	_broadcast_state(progress, just_leveled_up)
 
-## special = el error es del P2 (amarillo o blindado que no rompió).
 func register_miss(special: bool = false, kind: String = "amarillo") -> void:
 	if special and ignore_p2_errors:
 		return
@@ -113,8 +110,6 @@ func reset_score() -> void:
 	multiplier_updated.emit(0.0, multiplier_level, false)
 
 
-# El servidor es la autoridad del puntaje: después de cada cambio le manda el
-# estado completo a los clientes para que el P2 vea exactamente lo mismo.
 func _broadcast_state(progress: float, just_leveled_up: bool) -> void:
 	if not multiplayer.has_multiplayer_peer() or not multiplayer.is_server() 			or multiplayer.get_peers().is_empty():
 		return

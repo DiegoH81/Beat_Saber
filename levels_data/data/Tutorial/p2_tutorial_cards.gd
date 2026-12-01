@@ -7,7 +7,6 @@ const SIZE := Vector2(12.0, 6.75)
 
 
 func _ready() -> void:
-	# The pages sit side by side in the editor and share a position during play.
 	_defense.position = _shooting.position
 	show_page(0)
 	_process(0.0)

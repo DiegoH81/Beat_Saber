@@ -57,8 +57,6 @@ func _ready() -> void:
 	shot_button.button_down.connect(func(): _shooting = true)
 	shot_button.button_up.connect(func(): _shooting = false)
 
-# Antes había un botón por fila (Q/W/E); ahora un solo escudo con Espacio.
-# Se resuelve en código porque los niveles heredados sobreescriben los botones.
 func _keep_single_shield_button() -> void:
 	shield_buttons_container.columns = 1
 	var box := shield_buttons_container.get_parent() as BoxContainer
@@ -77,7 +75,6 @@ func _on_turret_changed(index: int) -> void:
 		var button := turret_buttons_container.get_child(i) as Button
 		if button:
 			button.set_pressed_no_signal(i == index)
-	# Si el P2 ya se cambió de torreta, el aviso grande desaparece.
 	if _danger:
 		_danger.visible = _danger_target >= 0 and _danger_target == index
 

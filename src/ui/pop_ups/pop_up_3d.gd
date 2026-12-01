@@ -24,7 +24,6 @@ signal popup_finished
 		_update_popup()
 		
 func _ready() -> void:
-	#process_mode = Node.PROCESS_MODE_ALWAYS
 	_update_popup()
 	
 	if not Engine.is_editor_hint():

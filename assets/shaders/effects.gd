@@ -27,9 +27,7 @@ func _render_callback(effect_callback_type: int, render_data: RenderData) -> voi
 	var render_scene_buffers: RenderSceneBuffersRD = render_data.get_render_scene_buffers()
 	var size := render_scene_buffers.get_internal_size()
 	
-	# Get camera proj
 	var inv_proj_mat := render_data.get_render_scene_data().get_cam_projection().inverse()
-	#print(inv_proj_mat)
 	var inv_proj_mat_array := PackedVector4Array([inv_proj_mat.x, inv_proj_mat.y, inv_proj_mat.z, inv_proj_mat.w])
 	var raster_size := PackedFloat32Array([size.x, size.y])
 
@@ -37,26 +35,23 @@ func _render_callback(effect_callback_type: int, render_data: RenderData) -> voi
 	push_constants.append_array(raster_size.to_byte_array())
 	
 	
-	# Color - 0
 	var color_layer_uniform := RDUniform.new()
 	color_layer_uniform.uniform_type = RenderingDevice.UNIFORM_TYPE_IMAGE
 	color_layer_uniform.binding = 0
 	color_layer_uniform.add_id(render_scene_buffers.get_color_layer(0))
 
-	# Depth - 1
 	var depth_layer_uniform := RDUniform.new()
 	depth_layer_uniform.uniform_type = RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE
 	depth_layer_uniform.binding = 1
 	depth_layer_uniform.add_id(depth_sampler)
 	depth_layer_uniform.add_id(render_scene_buffers.get_depth_layer(0))
 
-	# Normal
 	var context_name := "forward_clustered"
 	var normal_roughness_rid := render_scene_buffers.get_texture(context_name, "normal_roughness")
 	var normal_layer_uniform := RDUniform.new()
 	normal_layer_uniform.uniform_type = RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE
 	normal_layer_uniform.binding = 2
-	normal_layer_uniform.add_id(depth_sampler) # reusamos el mismo sampler
+	normal_layer_uniform.add_id(depth_sampler)
 	normal_layer_uniform.add_id(normal_roughness_rid)
 	
 
