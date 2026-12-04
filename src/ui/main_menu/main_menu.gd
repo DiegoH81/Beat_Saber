@@ -84,7 +84,7 @@ func _ready() -> void:
 	MatchMetrics.open_host_menu()
 	var host_ip := _get_host_ip()
 	var ip_text := ip.mesh as TextMesh
-	ip_text.text = "IP: " + host_ip if not host_ip.is_empty() else "IP no disponible"
+	ip_text.text = "Invita a tu amigo: " + host_ip if not host_ip.is_empty() else "IP no disponible"
 	ip.show()
 
 	play_button.is_enabled = false
