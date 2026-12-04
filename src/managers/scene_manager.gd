@@ -7,8 +7,11 @@ var base: Node = null
 
 
 const MENU_S2_SCENE: PackedScene = preload("res://src/ui/menu_P2/menu_P2.tscn")
+const VR_FAILURE_SCENE: PackedScene = preload("res://src/ui/vr_failure/vr_failure.tscn")
 
 var menu_s2: Node = null
+var vr_failure_active := false
+var _client_used_xr := false
 
 
 @onready var first_scene: PackedScene = preload("res://src/ui/main_menu/main_menu_3D.tscn")
@@ -45,6 +48,8 @@ func reset() -> void:
 	_song_started = false
 	_ready_peers.clear()
 	_last_dispatch_key = ""
+	vr_failure_active = false
+	_client_used_xr = false
 
 
 func on_connection_lost() -> void:
@@ -57,6 +62,8 @@ func on_connection_lost() -> void:
 	_level_loaded = false
 	_song_started = false
 	_ready_peers.clear()
+	vr_failure_active = false
+	_client_used_xr = false
 
 
 func apply_remote_tracking(source_node: Node3D, target_node: Node3D) -> void:
@@ -131,7 +138,12 @@ func request_menu() -> void:
 
 
 func sync_state_to(peer_id: int) -> void:
-	if not multiplayer.is_server() or current_level_id.is_empty():
+	if not multiplayer.is_server():
+		return
+	if vr_failure_active:
+		_show_vr_failure.rpc_id(peer_id)
+		return
+	if current_level_id.is_empty():
 		return
 	if _song_started:
 		_load_new_round(current_level_id)
@@ -198,10 +210,69 @@ func _start_song(round_id: int, special_indices: PackedInt32Array) -> void:
 
 @rpc("authority", "call_local", "reliable")
 func _start_menu() -> void:
+	if vr_failure_active:
+		vr_failure_active = false
+		get_viewport().use_xr = _client_used_xr
+		_client_used_xr = false
+		if multiplayer.is_server():
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		if not is_instance_valid(player_vr):
+			_clear_scenes()
+			current_scene = null
+			return
 	to_menu()
 
 
+func show_vr_failure() -> void:
+	if not multiplayer.is_server() or vr_failure_active or not is_instance_valid(scene_container):
+		return
+	MatchMetrics.finish_round("visor_vr_desconectado")
+	if _has_remote_peers():
+		_show_vr_failure.rpc()
+	else:
+		_show_vr_failure()
+
+
+@rpc("authority", "call_local", "reliable")
+func _show_vr_failure() -> void:
+	if vr_failure_active or not is_instance_valid(scene_container):
+		return
+	vr_failure_active = true
+	_transition_id += 1
+	current_level_id = ""
+	_pending_level = ""
+	_level_loaded = false
+	_song_started = false
+	_ready_peers.clear()
+	_last_dispatch_key = ""
+	AudioManager.stop_music()
+
+	var is_host := multiplayer.is_server()
+	_client_used_xr = not is_host and get_viewport().use_xr
+	get_viewport().use_xr = false
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if is_instance_valid(player_vr):
+		player_vr.is_paused = true
+
+	_clear_scenes()
+	menu_s2 = null
+	var screen := VR_FAILURE_SCENE.instantiate()
+	var return_button: Button = screen.get_node("%ReturnButton")
+	if is_host:
+		return_button.pressed.connect(_dispatch_menu)
+	else:
+		return_button.hide()
+		var description: Label = screen.get_node("%Description")
+		description.text = "El visor VR del jugador 1 se desconectó. Espera a que vuelva al menú."
+	scene_container.add_child(screen)
+	current_scene = screen
+	if is_host:
+		return_button.grab_focus()
+
+
 func _dispatch_level(level_id: String) -> void:
+	if vr_failure_active:
+		return
 	if not _is_valid_level_id(level_id):
 		push_warning("SceneManager: nivel inválido: %s" % level_id)
 		return

@@ -28,3 +28,10 @@ mesh = SubResource("BoxMesh_ty0te")
 surface_material_override/0 = SubResource("StandardMaterial3D_f3v6v")
 
 [node name="Fill" type="MeshInstance3D" parent="." unique_id=601548370]
+
+[node name="Percentage" type="Label3D" parent="."]
+position = Vector3(0, 0, 0.03)
+pixel_size = 0.0037
+text = "0%"
+font_size = 38
+outline_size = 9
