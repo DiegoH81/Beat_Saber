@@ -11,6 +11,7 @@ enum Status { DISCONNECTED, POOR, FAIR, GOOD }
 const GOOD_PING_MS := 100
 const FAIR_PING_MS := 200
 const SAMPLE_INTERVAL_MS := 500
+const CONNECT_TIMEOUT_MS := 3000
 const RECONNECT_TIMEOUT_MS := 15000
 const RECONNECT_RETRY_MS := 1000
 
@@ -21,6 +22,7 @@ var latency_ms := -1
 var reconnecting := false
 
 var _next_sample_ms := 0
+var _connect_deadline_ms := 0
 var _reconnect_deadline_ms := 0
 var _retry_at_ms := -1
 
@@ -43,13 +45,17 @@ func start_server() -> Error:
 func connect_to_server(ip: String) -> Error:
 	close_connection()
 	last_server_ip = ip
-	return _open_client()
+	var error := _open_client()
+	if error == OK:
+		_connect_deadline_ms = Time.get_ticks_msec() + CONNECT_TIMEOUT_MS
+	return error
 
 func close_connection() -> void:
 	cancel_reconnect()
 	_close_peer()
 
 func _close_peer() -> void:
+	_connect_deadline_ms = 0
 	var peer := multiplayer.multiplayer_peer as ENetMultiplayerPeer
 	if peer:
 		peer.close()
@@ -72,6 +78,8 @@ func _process(_delta: float) -> void:
 	if now >= _next_sample_ms:
 		_next_sample_ms = now + SAMPLE_INTERVAL_MS
 		_sample_status()
+	if _connect_deadline_ms > 0 and now >= _connect_deadline_ms:
+		_on_connection_failed()
 	if not reconnecting:
 		return
 	if now >= _reconnect_deadline_ms:
@@ -122,6 +130,7 @@ func _on_peer_disconnected(_id: int) -> void:
 	_sample_status()
 
 func _on_connected_to_server() -> void:
+	_connect_deadline_ms = 0
 	cancel_reconnect()
 	var peer := multiplayer.multiplayer_peer as ENetMultiplayerPeer
 	if peer:
@@ -129,6 +138,7 @@ func _on_connected_to_server() -> void:
 		if remote:
 			remote.set_timeout(64, 5000, 10000)
 	_sample_status()
+	MatchMetrics.send_ip_timing()
 	connected.emit()
 
 func _on_server_disconnected() -> void:

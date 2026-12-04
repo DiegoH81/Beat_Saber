@@ -12,19 +12,15 @@ def obtener_intensidad_audio(y, sr, tiempo_seg, ventana_ms=100):
     if len(segmento) == 0:
         return 0.0
     
-    # Calcular Valor Eficaz / RMS
     rms = np.sqrt(np.mean(segmento**2))
-    # Normalizar en un rango aproximado de 0.0 a 1.0 (clipping preventivo)
     intensidad = min(1.0, float(rms * 3.0)) 
     return round(intensidad, 3)
 
 def parsear_nivel_con_audio(info_path: str, diff_path: str, audio_path: str, output_path: str = "resultado.json"):
-    # 1. Cargar y analizar el archivo de sonido (.ogg / .egg)
     print(f"Cargando archivo de audio: {audio_path}...")
     y, sr = librosa.load(audio_path, sr=None)
     duracion_real_audio = round(librosa.get_duration(y=y, sr=sr), 2)
 
-    # 2. Leer Info.dat
     with open(info_path, 'r', encoding='utf-8') as f:
         info_data = json.load(f)
     
@@ -41,7 +37,6 @@ def parsear_nivel_con_audio(info_path: str, diff_path: str, audio_path: str, out
         8: "Cualquiera"
     }
 
-    # 3. Leer archivo de dificultad
     with open(diff_path, 'r', encoding='utf-8') as f:
         diff_data = json.load(f)
 

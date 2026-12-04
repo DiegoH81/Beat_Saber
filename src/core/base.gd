@@ -45,6 +45,7 @@ func _on_peer_connected(id: int) -> void:
 
 
 func _on_peer_disconnected(id: int) -> void:
+	MatchMetrics.finish_round("p2_desconectado")
 	print("Cliente desconectado: ", id)
 	_reset_server.call_deferred()
 
@@ -77,8 +78,6 @@ func _spawn_and_register_server_player() -> void:
 	scene_container.add_child(player_instance, true)
 
 	if player_instance is XROrigin3D:
-		# El jugador va el ÚLTIMO: register_player dispara el arranque (to_menu)
-		# una sola vez, con todo ya registrado.
 		SceneManager.register_base(self)
 		SceneManager.register_scene_container(scene_container)
 		SceneManager.register_player(player_instance)

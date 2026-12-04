@@ -12,8 +12,6 @@ signal pause
 @export var ring: MeshInstance3D
 @export var fade: MeshInstance3D
 
-@export var sword_scene: PackedScene
-
 @export_category("Attributes")
 @export var mouse_sensitivity: float = 0.003
 @export var move_speed: float = 3.0
@@ -22,6 +20,7 @@ var xr_interface: XRInterface
 var is_vr_active: bool = false
 var rotation_target: Vector3 = Vector3.ZERO
 
+const SWORD_SCENE: PackedScene = preload("res://levels_data/data/Tutorial/models/sword.glb")
 const HOLD_TIME: float = 1.5
 var timer = HOLD_TIME
 var is_paused: bool = false
@@ -30,9 +29,11 @@ var _fade_alpha: float = 0.0
 func _ready() -> void:
 	ring.visible = false
 	
-	_setup_swords_local()
+	right_sword.add_child(SWORD_SCENE.instantiate())
+	left_sword.add_child(SWORD_SCENE.instantiate())
 
 	if not multiplayer.is_server():
+		set_body_visible(false)
 		set_process(false)
 		set_process_unhandled_input(false)
 		return
@@ -44,15 +45,8 @@ func _ready() -> void:
 	else:
 		enable_keyboard_mode()
 
-func _setup_swords_local() -> void:
-	if sword_scene == null:
-		var sword_res: Resource = load("res://levels_data/test/sword_test.tscn")
-		if sword_res:
-			right_sword.add_child(sword_res.instantiate())
-			left_sword.add_child(sword_res.instantiate())
-	else:
-		right_sword.add_child(sword_scene.instantiate())
-		left_sword.add_child(sword_scene.instantiate())
+func set_body_visible(value: bool) -> void:
+	$Body.visible = value
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("Toggle VR"):

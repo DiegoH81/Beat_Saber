@@ -6,7 +6,7 @@ const LEVEL_ORDER: Array[String] = [
 	"Tutorial",
 	"Vivaldi_four_seasons",
 	"Sing_Sing_Sing",
-	"Seven_nation_army"
+	"Seven_nation_army",
 ]
 
 var completed: Array[String] = []
@@ -15,15 +15,13 @@ var debug_overrides: Dictionary = {}
 
 
 func is_unlocked(level: String) -> bool:
-	if level == "Tutorial":
-		return true
-	if debug_overrides.has(level):
-		return debug_overrides[level]
 	var i := LEVEL_ORDER.find(level)
 	if i == -1:
 		return false
 	if i == 0:
 		return true
+	if debug_overrides.has(level):
+		return debug_overrides[level]
 	return LEVEL_ORDER[i - 1] in completed
 	
 func debug_toggle_level(level: String) -> void:

@@ -6,7 +6,7 @@ var player_vr: XROrigin3D = null
 var base: Node = null
 
 
-const MENU_S2_SCENE: PackedScene = preload("res://src/ui/main_menu/main_menu_s2.tscn")
+const MENU_S2_SCENE: PackedScene = preload("res://src/ui/menu_P2/menu_P2.tscn")
 
 var menu_s2: Node = null
 
@@ -31,6 +31,7 @@ var _last_dispatch_ms: int = 0
 
 
 func reset() -> void:
+	MatchMetrics.reset_session()
 	AudioManager.stop_music()
 	_transition_id += 1
 	scene_container = null
@@ -138,7 +139,6 @@ func sync_state_to(peer_id: int) -> void:
 		_start_level.rpc_id(peer_id, current_level_id, _round_id)
 
 
-# Client -> Sv
 @rpc("any_peer", "call_remote", "reliable")
 func _request_level_on_server(level_id: String) -> void:
 	if multiplayer.is_server():
@@ -151,9 +151,10 @@ func _request_menu_on_server() -> void:
 		_dispatch_menu()
 
 
-# Sever -> All
 @rpc("authority", "call_local", "reliable")
 func _start_level(level_id: String, round_id: int) -> void:
+	if multiplayer.is_server():
+		MatchMetrics.begin_round(level_id)
 	current_level_id = level_id
 	_round_id = round_id
 	_level_loaded = false
@@ -190,6 +191,8 @@ func _start_song(round_id: int, special_indices: PackedInt32Array) -> void:
 		return
 	var level := current_scene as Level
 	_song_started = true
+	if multiplayer.is_server():
+		MatchMetrics.start_song()
 	level.start_song(special_indices)
 
 
@@ -204,6 +207,7 @@ func _dispatch_level(level_id: String) -> void:
 		return
 	if _is_duplicate_dispatch("level:" + level_id):
 		return
+	MatchMetrics.select_level()
 	_load_new_round(level_id)
 
 
@@ -242,7 +246,6 @@ func _is_valid_level_id(level_id: String) -> bool:
 		and FileAccess.file_exists(LEVELS_PATH + "data/" + level_id + "/level.json")
 
 
-# Transitions
 func to_menu_s2() -> void:
 	if not is_instance_valid(scene_container):
 		push_warning("SceneManager: to_menu_s2 sin scene_container.")
@@ -277,6 +280,8 @@ func to_menu() -> void:
 	if not is_instance_valid(scene_container) or not is_instance_valid(player_vr):
 		push_warning("SceneManager: Esperando a scene_container y player_vr...")
 		return
+	if multiplayer.is_server():
+		MatchMetrics.finish_round("regreso_al_menu")
 
 	current_level_id = ""
 	_level_loaded = false
@@ -297,6 +302,9 @@ func to_menu() -> void:
 	_clear_scenes()
 	menu_s2 = null
 
+	if not multiplayer.is_server():
+		player_vr.set_body_visible(false)
+
 	var menu = MENU_SCENE.instantiate()
 	scene_container.add_child(menu)
 	current_scene = menu
@@ -307,7 +315,7 @@ func to_menu() -> void:
 	elif "camera_pivot" in menu and is_instance_valid(menu.camera_pivot):
 		pivot_node = menu.camera_pivot
 
-	if pivot_node:
+	if pivot_node and player_vr.is_multiplayer_authority():
 		apply_remote_tracking(pivot_node, player_vr)
 
 	if "is_paused" in player_vr:
@@ -319,8 +327,9 @@ func to_menu() -> void:
 	if my_id != _transition_id or not is_instance_valid(player_vr):
 		return
 
-	player_vr.global_position.y -= 1
-	player_vr.global_rotation.y = deg_to_rad(180)
+	if player_vr.is_multiplayer_authority():
+		player_vr.global_position.y -= 1
+		player_vr.global_rotation.y = deg_to_rad(180)
 
 
 func to_level(level_id: String) -> void:
@@ -369,15 +378,14 @@ func to_level(level_id: String) -> void:
 
 	scene_container.add_child(level)
 
-	if level.spawn != null:
+	if level.spawn != null and player_vr.is_multiplayer_authority():
 		player_vr.global_position = level.spawn.global_position
 		player_vr.global_position.y -= 1
 		player_vr.rotation = level.spawn.rotation
 		apply_remote_tracking(level.spawn, player_vr)
 
-	var sword_res: Resource = load(LEVELS_PATH + "data/" + level_id + "/models/sword.glb")
-	if sword_res != null:
-		_setup_swords(sword_res)
+	if not multiplayer.is_server():
+		player_vr.set_body_visible(true)
 
 	current_scene = level
 
@@ -391,26 +399,6 @@ func to_level(level_id: String) -> void:
 		_try_start_song()
 	else:
 		_report_level_ready.rpc_id(1, _round_id)
-
-
-func _setup_swords(sword_res: Resource) -> void:
-	if not player_vr:
-		return
-
-	if "right_sword" in player_vr and player_vr.right_sword:
-		for i in player_vr.right_sword.get_children():
-			if i.name == "sword":
-				i.queue_free()
-				break
-		player_vr.right_sword.add_child(sword_res.instantiate())
-
-	if "left_sword" in player_vr and player_vr.left_sword:
-		for i in player_vr.left_sword.get_children():
-			if i.name == "sword":
-				i.queue_free()
-				break
-		player_vr.left_sword.add_child(sword_res.instantiate())
-
 
 func load_level_scene(level_id: String) -> Level:
 	var level_scene: PackedScene

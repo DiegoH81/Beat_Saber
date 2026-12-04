@@ -18,6 +18,8 @@ var number: int = 0
 func _ready() -> void:
 	if generator:
 		generator.set_physics_process(false)
+		if multiplayer.is_server():
+			generator.song_ended.connect(MatchMetrics.mark_song_ended)
 		if turret_controller:
 			generator.turret_controller = turret_controller
 			turret_controller.place_shields_on_lanes(generator.points, -generator.global_basis.z.normalized())
@@ -44,6 +46,8 @@ func start_song(special_indices: PackedInt32Array) -> void:
 		player_vr.is_paused = false
 		if pause_menu:
 			player_vr.pause.connect(pause_menu.pause)
+	if turret_controller:
+		turret_controller.start_turret_pose_sync()
 	AudioManager.resume_music()
 	AudioManager.play_prepared_music()
 	if song_start_sequence.is_valid():
@@ -83,7 +87,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _on_misses_updated(value: float) -> void:
-	if value >= ScoreManager.MAX_MISSES:
+	if value >= ScoreManager.MAX_MISSES and multiplayer.is_server():
+		MatchMetrics.finish_round("limite_de_fallos")
 		ScoreManager.misses_updated.disconnect(_on_misses_updated)
 		_restart_level()
 

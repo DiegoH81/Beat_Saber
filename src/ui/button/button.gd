@@ -39,7 +39,6 @@ var button_progress: float = 0
 		padding = value
 		_update_button()
 
-# Visuals of mat and text
 @export_group("Visuals")
 @export var button_material: Material:
 	set(value):
@@ -154,20 +153,17 @@ func _update_button() -> void:
 	if not is_node_ready():
 		await ready
 
-	# Label 3d config
 	if label_3d:
 		label_3d.text = text
 		label_3d.font_size = font_size
 		label_3d.modulate = _get_text_color()
 
-	# Bttn size
 	var final_size: Vector3 = button_size
 
 	if auto_width and label_3d:
 		var approx_text_width: float = text.length() * (font_size * 0.001)
 		final_size.x = approx_text_width + padding
 
-	# Box re-size
 	if mesh_instance:
 		var box_mesh: BoxMesh
 		if mesh_instance.mesh is BoxMesh:
@@ -187,7 +183,6 @@ func _update_button() -> void:
 			mesh_instance.material_override = mat
 	
 	
-	# Re-size collision
 	if collision_shape:
 		var box_shape: BoxShape3D
 		if collision_shape.shape is BoxShape3D:
@@ -202,7 +197,6 @@ func _update_button() -> void:
 
 		box_shape.size = final_size
 
-	# Move label 3D
 	if label_3d:
 		label_3d.position.z = (final_size.z / 2.0) + 0.01
 		
@@ -210,7 +204,6 @@ func _update_button() -> void:
 
 
 
-# Interaction
 func _on_mouse_entered() -> void:
 	if Engine.is_editor_hint() or not is_enabled or is_locked:
 		return
@@ -284,7 +277,6 @@ func _position_lock(final_size: Vector3) -> void:
 	) + lock_offset
 	lock_instance.scale = Vector3.ONE * lock_scale
 
-# Helpers
 func _get_active_material() -> Material:
 	if is_locked and locked_material:
 		return locked_material

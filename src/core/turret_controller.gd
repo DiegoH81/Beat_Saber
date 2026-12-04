@@ -7,10 +7,13 @@ const TURRET_MOUNT_OFFSET := Vector3(0.38, -0.92, -1.56)
 const TURRET_CAMERA_OFFSET := Vector3(-0.14, 0.68, 1.62)
 const TURRET_CAMERA_MIN_HEIGHT := 0.30
 const RAIL_MUZZLE_POINT := Vector3(0.0, 1.9134, 3.1176)
+const P1_TURRET_SCALE := 0.30
+const P1_TURRET_OPACITY := 0.25
+const TURRET_POSE_INTERVAL := 1.0 / 12.0
 const CADENCE_BOOST_MS := 5000
 const SHIELD_DURATION := 3.0
 const SHIELD_COLUMNS := 4
-const SHIELD_ROW_KEYS := [KEY_Q, KEY_W, KEY_E]
+const SHIELD_KEY := KEY_SPACE
 const STATION_ATTACK_INTERVAL := 18.0
 const STATION_WARNING_TIME := 2.2
 const STATION_RECOVERY_TIME := 5.0
@@ -27,16 +30,19 @@ enum StationState { READY, WARNING, OFFLINE }
 @export var max_pitch: float = 80.0
 
 signal ammo_changed(current: int, max: int)
+signal reload_started(duration: float)
 signal buff_collected(kind: String, ammo_gained: int)
 signal turret_changed(index: int)
-signal shield_changed(row: int, active: bool)
+signal shield_changed(active: bool)
 signal station_attack_changed(index: int, state: StationState)
 
-@export var max_ammo: int = 35
-@export var fire_cooldown: float = 0.22
+@export var max_ammo: int = 60
+@export var fire_cooldown: float = 0.06
 @export var min_fire_cooldown: float = 0.05
 @export var ammo_per_powerup: int = 10
 @export var fire_rate_bonus: float = 0.05
+@export_range(0.0, 1.0) var p1_ammo_chance: float = 0.3
+@export var p1_ammo_amount: int = 2
 
 var ammo: int
 var next_shot_time: float = 0.0
@@ -59,6 +65,7 @@ var _muzzle: Marker3D
 var _turret_mounts: Array[Transform3D] = []
 var _power_cell: Node3D
 var _power_cell_rest: Vector3
+var _ammo_hologram: AmmoHologram
 
 var _bullet_mesh: CapsuleMesh
 var _bullet_halo_mesh: QuadMesh
@@ -70,8 +77,13 @@ var _station_song: Generator
 var _station_state := StationState.READY
 var _station_target := -1
 var _station_timer := STATION_ATTACK_INTERVAL
+var _turret_pose_sync_started := false
+var _turret_pose_cooldown := 0.0
+var _last_sent_station := -1
+var _last_sent_aim := Quaternion.IDENTITY
 
 @export var ui_turret: CanvasLayer
+@export var ammo_hologram_offset := Vector3(0.42, 0.20, -0.30)
 
 @export var ray_length: float = 100.0
 @export var bullet_speed: float = 75.0
@@ -126,6 +138,12 @@ func _make_halo(size: Vector2, tint: Color) -> QuadMesh:
 func _ready() -> void:
 	ammo = max_ammo
 	_setup_bullet_mesh()
+	for camera in turrets:
+		var camera_basis := camera.global_basis.orthonormalized()
+		var forward := -camera_basis.z
+		forward.y = 0.0
+		var mount_basis := Basis.looking_at(forward, Vector3.UP)
+		_turret_mounts.append(Transform3D(mount_basis, camera.global_position + mount_basis * TURRET_MOUNT_OFFSET))
 
 	if multiplayer.is_server():
 		set_process_input(false)
@@ -142,16 +160,10 @@ func _ready() -> void:
 		_setup_turret_visual()
 		changed_to_turret(0)
 
-func _setup_turret_visual() -> void:
+func _setup_turret_visual(remote_view: bool = false) -> void:
 	_turret_visual = TURRET_PLATFORM.instantiate() as Node3D
 	add_child(_turret_visual)
 	var lift := _turret_visual.get_node("Lift") as Node3D
-	for camera in turrets:
-		var camera_basis := camera.global_basis.orthonormalized()
-		var forward := -camera_basis.z
-		forward.y = 0.0
-		var mount_basis := Basis.looking_at(forward, Vector3.UP)
-		_turret_mounts.append(Transform3D(mount_basis, camera.global_position + mount_basis * TURRET_MOUNT_OFFSET))
 
 	var model := RAIL_TURRET_MODEL.instantiate() as Node3D
 	model.rotation.y = PI
@@ -159,7 +171,8 @@ func _setup_turret_visual() -> void:
 	lift.add_child(model)
 	_power_cell = model.get_node_or_null("StorageGunTurret1") as Node3D
 
-	for part in model.find_children("*", "MeshInstance3D", true, false):
+	var mesh_root := _turret_visual if remote_view else model
+	for part in mesh_root.find_children("*", "MeshInstance3D", true, false):
 		var mesh_part := part as MeshInstance3D
 		mesh_part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		for surface in range(mesh_part.mesh.get_surface_count()):
@@ -172,6 +185,9 @@ func _setup_turret_visual() -> void:
 					material.emission_enabled = true
 					material.emission = Color(0.16, 0.58, 0.66)
 					material.emission_energy_multiplier = 1.6
+				if remote_view:
+					material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+					material.albedo_color.a *= P1_TURRET_OPACITY
 				mesh_part.set_surface_override_material(surface, material)
 	_turret_head = Node3D.new()
 	_turret_head.name = "RailHead"
@@ -183,6 +199,13 @@ func _setup_turret_visual() -> void:
 		_power_cell.reparent(_turret_head, true)
 		_power_cell_rest = _power_cell.position
 
+	var lift_motion := create_tween().set_loops().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	lift_motion.tween_property(lift, "position:y", 0.085, 1.6)
+	lift_motion.tween_property(lift, "position:y", 0.0, 1.6)
+
+	if remote_view:
+		return
+
 	_muzzle = Marker3D.new()
 	_muzzle.name = "Muzzle"
 	_muzzle.position = model.transform * RAIL_MUZZLE_POINT - _turret_head.position
@@ -193,12 +216,19 @@ func _setup_turret_visual() -> void:
 	_muzzle_glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_muzzle.add_child(_muzzle_glow)
 
-	var lift_motion := create_tween().set_loops().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	lift_motion.tween_property(lift, "position:y", 0.085, 1.6)
-	lift_motion.tween_property(lift, "position:y", 0.0, 1.6)
+	_ammo_hologram = AmmoHologram.new()
+	_ammo_hologram.name = "AmmoHologram"
+	_turret_head.add_child(_ammo_hologram)
+	_ammo_hologram.position = ammo_hologram_offset
+	
+	_ammo_hologram.basis = Basis.looking_at(ammo_hologram_offset - TURRET_CAMERA_OFFSET)
+	ammo_changed.connect(_ammo_hologram.set_ammo)
+	reload_started.connect(_ammo_hologram.start_reload)
+	_ammo_hologram.set_ammo(ammo, max_ammo)
 
-func _process(_delta: float) -> void:
-	_update_station_attack(_delta)
+func _process(delta: float) -> void:
+	_update_station_attack(delta)
+	_sync_turret_pose(delta)
 	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		_mouse_shooting = false
 		_set_mouse_zooming(false)
@@ -206,10 +236,42 @@ func _process(_delta: float) -> void:
 	if _mouse_shooting:
 		raycast_from_camera()
 
+func start_turret_pose_sync() -> void:
+	_turret_pose_sync_started = true
+
+func _sync_turret_pose(delta: float) -> void:
+	if not _turret_pose_sync_started or not is_instance_valid(current_turret):
+		return
+	_turret_pose_cooldown -= delta
+	if _turret_pose_cooldown > 0.0:
+		return
+	var aim := current_turret.global_basis.orthonormalized().get_rotation_quaternion()
+	if current_index == _last_sent_station and aim.is_equal_approx(_last_sent_aim):
+		return
+	_turret_pose_cooldown = TURRET_POSE_INTERVAL
+	_last_sent_station = current_index
+	_last_sent_aim = aim
+	_show_remote_turret.rpc_id(1, current_index, aim)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _show_remote_turret(index: int, aim: Quaternion) -> void:
+	if not multiplayer.is_server() or not _turret_pose_sync_started or index < 0 or index >= _turret_mounts.size():
+		return
+	if not aim.is_finite() or not aim.is_normalized():
+		return
+	if not is_instance_valid(_turret_visual):
+		_setup_turret_visual(true)
+	var mount := _turret_mounts[index]
+	_turret_visual.global_transform = mount.scaled_local(Vector3.ONE * P1_TURRET_SCALE)
+	_turret_head.basis = mount.basis.inverse() * Basis(aim)
+
 func start_station_attacks(song: Generator) -> void:
 	if not multiplayer.is_server() and turrets.size() > 1:
 		_station_song = song
 		song.song_ended.connect(_stop_station_attacks, CONNECT_ONE_SHOT)
+
+func delay_first_station_attack(seconds: float) -> void:
+	_station_timer = seconds
 
 func _stop_station_attacks() -> void:
 	_station_song = null
@@ -312,8 +374,14 @@ func destroy_powerup(path: NodePath) -> void:
 	var node := get_node_or_null(path)
 	if node == null or node.is_queued_for_deletion() or not node.get_parent() is PowerupGenerator:
 		return
-	if multiplayer.is_server() and node.is_in_group(PowerupGenerator.SCORE):
-		ScoreManager.activate_double_score()
+	if multiplayer.is_server():
+		if node.is_in_group(PowerupGenerator.SCORE):
+			ScoreManager.activate_double_score()
+			MatchMetrics.first_action("p2_puntos_dobles_s")
+		elif node.is_in_group(PowerupGenerator.RATE):
+			MatchMetrics.first_action("p2_cadencia_s")
+		elif node.is_in_group(PowerupGenerator.AMMO):
+			MatchMetrics.first_action("p2_balas_s")
 	node.queue_free()
 
 func raycast_from_camera() -> void:
@@ -344,6 +412,9 @@ func raycast_from_camera() -> void:
 		var enemy := _find_enemy(result["collider"])
 		if enemy and enemy.is_in_group(Generator.SPECIAL_GROUP):
 			destroy_special.rpc(enemy.get_meta("note_index", -1))
+		elif enemy and enemy.is_in_group(Generator.ARMORED_GROUP):
+			if generator:
+				generator.break_armor.rpc(enemy.get_meta("note_index", -1))
 		else:
 			var powerup := _find_powerup(result["collider"])
 			if powerup:
@@ -366,6 +437,19 @@ func raycast_from_camera() -> void:
 		show_bullet.rpc(visual_origin, end)
 	if current_turret.is_current():
 		_play_recoil()
+
+func try_grant_p1_ammo() -> void:
+	if multiplayer.is_server() and randf() < p1_ammo_chance:
+		_grant_p1_ammo.rpc(p1_ammo_amount)
+
+@rpc("authority", "call_remote", "reliable")
+func _grant_p1_ammo(amount: int) -> void:
+	if _reloading or ammo >= max_ammo:
+		return
+	var previous := ammo
+	ammo = mini(ammo + amount, max_ammo)
+	ammo_changed.emit(ammo, max_ammo)
+	buff_collected.emit("p1_ammo", ammo - previous)
 
 func _activate_cadence_boost(now_ms: int) -> void:
 	_cadence_until_ms = now_ms + CADENCE_BOOST_MS
@@ -410,6 +494,7 @@ func _reload() -> void:
 	reload_audio.play()
 	var duration := reload_audio.stream.get_length()
 	_animate_turret_reload(duration)
+	reload_started.emit(duration)
 	await get_tree().create_timer(duration, false).timeout
 	ammo = max_ammo
 	_reloading = false
@@ -462,8 +547,8 @@ func _find_enemy(node: Node) -> Enemy:
 
 @rpc("call_local", "any_peer", "reliable")
 func destroy_special(note_index: int) -> void:
-	if generator:
-		generator.destroy_note(note_index)
+	if generator and generator.destroy_note(note_index) and multiplayer.is_server():
+		MatchMetrics.first_action("p2_primer_amarillo_s")
 
 func changed_to_turret(index: int, value: bool = true) -> void:
 	if index < 0 or index >= turrets.size() or _station_is_offline(index):
@@ -493,13 +578,10 @@ func changed_to_turret(index: int, value: bool = true) -> void:
 	turret_changed.emit(current_index)
 
 @rpc("call_local", "any_peer", "reliable")
-func set_shield_row_visible(row: int, value: bool) -> void:
-	if row < 0 or row >= SHIELD_ROW_KEYS.size() or row * SHIELD_COLUMNS >= shields.size():
-		return
-	var first := row * SHIELD_COLUMNS
-	for index in range(first, mini(first + SHIELD_COLUMNS, shields.size())):
-		shields[index].visible = value
-	shield_changed.emit(row, value)
+func set_shields_visible(value: bool) -> void:
+	for shield in shields:
+		shield.visible = value
+	shield_changed.emit(value)
 
 func place_shields_on_lanes(lane_points: Array[Node3D], beam_direction: Vector3) -> void:
 	for lane in range(mini(lane_points.size(), shields.size())):
@@ -514,15 +596,15 @@ func shield_distance(lane: int, start: Vector3, direction: Vector3) -> float:
 		return 0.0
 	return direction.dot(shields[index].global_position - start)
 
-func activate_shield_row(row: int) -> void:
-	if multiplayer.is_server() or row < 0 or row >= SHIELD_ROW_KEYS.size():
+func activate_shield() -> void:
+	if multiplayer.is_server() or shields.is_empty() or is_shield_up():
 		return
-	var first := row * SHIELD_COLUMNS
-	if first >= shields.size() or shields[first].visible:
-		return
-	set_shield_row_visible.rpc(row, true)
+	set_shields_visible.rpc(true)
 	await get_tree().create_timer(SHIELD_DURATION).timeout
-	set_shield_row_visible.rpc(row, false)
+	set_shields_visible.rpc(false)
+
+func is_shield_up() -> bool:
+	return not shields.is_empty() and shields[0].visible
 
 
 func _input(event: InputEvent) -> void:
@@ -530,9 +612,9 @@ func _input(event: InputEvent) -> void:
 		return
 
 	if event is InputEventKey and event.pressed and not event.echo:
-		var shield_row := SHIELD_ROW_KEYS.find(event.keycode)
-		if shield_row >= 0:
-			activate_shield_row(shield_row)
+		if event.keycode == SHIELD_KEY:
+			activate_shield()
+			get_viewport().set_input_as_handled()
 			return
 		if event.keycode == KEY_R:
 			_reload()
