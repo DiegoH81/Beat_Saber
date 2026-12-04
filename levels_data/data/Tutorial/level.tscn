@@ -69,6 +69,15 @@ albedo_color = Color(0, 0, 0, 0.55)
 material = SubResource("StandardMaterial3D_TutorialBackdrop")
 size = Vector2(7.5, 1.9)
 
+[sub_resource type="TextMesh" id="TextMesh_P1ArmoredHint"]
+text = "¡Cubos blindados!
+Espera el disparo de la torreta
+y córtalos con tus espadas"
+
+[sub_resource type="QuadMesh" id="QuadMesh_P1ArmoredBackdrop"]
+material = SubResource("StandardMaterial3D_TutorialBackdrop")
+size = Vector2(8.5, 2.6)
+
 [sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_u0wma"]
 emission_shape_offset = Vector3(0, 0, -8.295)
 emission_shape_scale = Vector3(3.625, 1.84, 14.97)
@@ -249,15 +258,19 @@ mesh = SubResource("QuadMesh_P1TutorialBackdrop")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.997644, -5.6042037)
 script = ExtResource("10_p2_tutorial")
 
-[node name="P1ArmoredHint" type="Label3D" parent="P2TextNodes" index="0" unique_id=1546326570]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
+[node name="P1ArmoredHint" type="Node3D" parent="P2TextNodes" index="0" unique_id=1546326570]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.654, 0)
 visible = false
-pixel_size = 0.0025
-modulate = Color(0.94, 0.88, 1, 1)
-text = "CUBOS BLINDADOS
-Espera el disparo de la torreta.
-Cuando el cubo deje de ser morado, córtalo con tus espadas."
-font_size = 42
+
+[node name="Text" type="MeshInstance3D" parent="P2TextNodes/P1ArmoredHint" index="0"]
+transform = Transform3D(3, 0, 0, 0, 3, 0, 0, 0, 3, 0, 0, 0.164)
+mesh = SubResource("TextMesh_P1ArmoredHint")
+surface_material_override/0 = SubResource("StandardMaterial3D_24ph5")
+
+[node name="Backdrop" type="MeshInstance3D" parent="P2TextNodes/P1ArmoredHint" index="1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.029)
+cast_shadow = 0
+mesh = SubResource("QuadMesh_P1ArmoredBackdrop")
 
 [node name="GPUParticles3D" type="GPUParticles3D" parent="." index="9" unique_id=2111852031]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.8317559, 0)

@@ -15,6 +15,7 @@ signal shield_blocked()
 
 var _beam_timer: float = 0.0
 var _beam_busy: bool = false
+var _beams_enabled: bool = false
 var _beam_charge: MeshInstance3D
 var _beam_charge_tween: Tween
 var turret_controller: TurrentController
@@ -220,6 +221,8 @@ func start_song(indices: PackedInt32Array, first_beam_delay: float = -1.0) -> vo
 			notes[-i - 1].add_to_group(ARMORED_GROUP)
 	if first_beam_delay >= 0.0:
 		_beam_timer = beam_interval - first_beam_delay
+	# El láser solo tiene sentido si hay un P2 que pueda activar el escudo.
+	_beams_enabled = multiplayer.has_multiplayer_peer() and not multiplayer.get_peers().is_empty()
 	set_physics_process(true)
 
 func set_active(active: bool) -> void:
@@ -237,7 +240,7 @@ func _physics_process(delta: float) -> void:
 		return
 
 	_beam_timer += delta
-	if not _beam_busy and _is_authority() and _beam_due():
+	if _beams_enabled and not _beam_busy and _is_authority() and _beam_due():
 		_beam_timer = 0.0
 		_run_beam()
 
