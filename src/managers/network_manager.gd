@@ -88,8 +88,12 @@ func _open_client() -> Error:
 
 func _process(_delta: float) -> void:
 	var now := Time.get_ticks_msec()
-	for id in _peer_response_deadlines:
+	for id in _peer_response_deadlines.keys():
 		if now >= _peer_response_deadlines[id]:
+			if _hosting:
+				_peer_response_deadlines.erase(id)
+				multiplayer.multiplayer_peer.disconnect_peer.call_deferred(id)
+				continue
 			_handle_connection_lost()
 			return
 	if now >= _next_sample_ms:

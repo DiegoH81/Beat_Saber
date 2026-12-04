@@ -16,7 +16,6 @@ func _ready() -> void:
 		_init_vr_server()
 		multiplayer.peer_connected.connect(_on_peer_connected)
 		multiplayer.peer_disconnected.connect(_on_peer_disconnected)
-		NetworkManager.connection_lost.connect(_reset_server)
 		return
 
 	get_viewport().use_xr = false
@@ -47,15 +46,16 @@ func _on_peer_connected(id: int) -> void:
 
 func _on_peer_disconnected(id: int) -> void:
 	print("Cliente desconectado: ", id)
-	_reset_server.call_deferred()
+	_return_to_menu_after_disconnect.call_deferred()
 
 
-func _reset_server() -> void:
+func _return_to_menu_after_disconnect() -> void:
+	if not multiplayer.get_peers().is_empty():
+		return
 	MatchMetrics.finish_round("p2_desconectado")
+	MatchMetrics.reset_session()
 	NetworkManager.pending_notice = "El jugador 2 se desconectó"
-	print("[Aviso P1] P2 desconectado, recargando escena con aviso pendiente")
-	NetworkManager.close_connection()
-	get_tree().reload_current_scene()
+	SceneManager.to_menu()
 
 
 func _start_server() -> bool:

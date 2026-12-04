@@ -102,8 +102,7 @@ func _ready() -> void:
 func _show_host_notice(message: String) -> void:
 	# Espera a que SceneManager.to_menu() termine el fade y recoloque al jugador.
 	await get_tree().create_timer(0.8).timeout
-	if not is_inside_tree():
-		print("[Aviso P1] El menú se cerró antes de mostrar el aviso")
+	if not is_inside_tree() or _has_remote_peers():
 		return
 	# En VR se ve por la XRCamera3D del jugador; sin VR, por la cámara actual
 	# del viewport (la Camera3D del menú tiene current = true).
