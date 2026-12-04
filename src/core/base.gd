@@ -52,6 +52,7 @@ func _on_peer_disconnected(id: int) -> void:
 
 func _reset_server() -> void:
 	MatchMetrics.finish_round("p2_desconectado")
+	NetworkManager.pending_notice = "El jugador 2 se desconectó"
 	NetworkManager.close_connection()
 	get_tree().reload_current_scene()
 
