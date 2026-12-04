@@ -51,6 +51,8 @@ func _on_peer_disconnected(id: int) -> void:
 
 
 func _reset_server() -> void:
+	if SceneManager.vr_failure_active:
+		return
 	MatchMetrics.finish_round("p2_desconectado")
 	NetworkManager.close_connection()
 	get_tree().reload_current_scene()

@@ -8,10 +8,10 @@ var base: Node = null
 
 const MENU_S2_SCENE: PackedScene = preload("res://src/ui/menu_P2/menu_P2.tscn")
 const VR_FAILURE_SCENE: PackedScene = preload("res://src/ui/vr_failure/vr_failure.tscn")
+const VR_FAILURE_QUIT_SECONDS: int = 10
 
 var menu_s2: Node = null
 var vr_failure_active := false
-var _client_used_xr := false
 
 
 @onready var first_scene: PackedScene = preload("res://src/ui/main_menu/main_menu_3D.tscn")
@@ -49,7 +49,6 @@ func reset() -> void:
 	_ready_peers.clear()
 	_last_dispatch_key = ""
 	vr_failure_active = false
-	_client_used_xr = false
 
 
 func on_connection_lost() -> void:
@@ -63,7 +62,6 @@ func on_connection_lost() -> void:
 	_song_started = false
 	_ready_peers.clear()
 	vr_failure_active = false
-	_client_used_xr = false
 
 
 func apply_remote_tracking(source_node: Node3D, target_node: Node3D) -> void:
@@ -211,15 +209,7 @@ func _start_song(round_id: int, special_indices: PackedInt32Array) -> void:
 @rpc("authority", "call_local", "reliable")
 func _start_menu() -> void:
 	if vr_failure_active:
-		vr_failure_active = false
-		get_viewport().use_xr = _client_used_xr
-		_client_used_xr = false
-		if multiplayer.is_server():
-			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-		if not is_instance_valid(player_vr):
-			_clear_scenes()
-			current_scene = null
-			return
+		return
 	to_menu()
 
 
@@ -248,7 +238,6 @@ func _show_vr_failure() -> void:
 	AudioManager.stop_music()
 
 	var is_host := multiplayer.is_server()
-	_client_used_xr = not is_host and get_viewport().use_xr
 	get_viewport().use_xr = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if is_instance_valid(player_vr):
@@ -257,17 +246,30 @@ func _show_vr_failure() -> void:
 	_clear_scenes()
 	menu_s2 = null
 	var screen := VR_FAILURE_SCENE.instantiate()
-	var return_button: Button = screen.get_node("%ReturnButton")
-	if is_host:
-		return_button.pressed.connect(_dispatch_menu)
-	else:
-		return_button.hide()
+	var countdown: Label = screen.get_node("%Countdown")
+	if not is_host:
+		countdown.hide()
 		var description: Label = screen.get_node("%Description")
-		description.text = "El visor VR del jugador 1 se desconectó. Espera a que vuelva al menú."
+		description.text = "El visor VR del jugador 1 se desconectó. La partida se cerrará en unos segundos."
 	scene_container.add_child(screen)
 	current_scene = screen
 	if is_host:
-		return_button.grab_focus()
+		_countdown_to_quit(countdown)
+
+
+func _countdown_to_quit(countdown: Label) -> void:
+	var tree := get_tree()
+	var deadline := Time.get_ticks_msec() + VR_FAILURE_QUIT_SECONDS * 1000
+	var last_seconds := 0
+	while is_instance_valid(countdown):
+		var seconds_left := ceili((deadline - Time.get_ticks_msec()) / 1000.0)
+		if seconds_left <= 0:
+			tree.quit()
+			return
+		if seconds_left != last_seconds:
+			countdown.text = "El juego se cerrará en %d s" % seconds_left
+			last_seconds = seconds_left
+		await tree.process_frame
 
 
 func _dispatch_level(level_id: String) -> void:
