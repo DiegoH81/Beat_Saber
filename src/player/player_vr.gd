@@ -33,6 +33,7 @@ func _ready() -> void:
 	_setup_swords_local()
 
 	if not multiplayer.is_server():
+		set_body_visible(false)
 		set_process(false)
 		set_process_unhandled_input(false)
 		return
@@ -53,6 +54,9 @@ func _setup_swords_local() -> void:
 	else:
 		right_sword.add_child(sword_scene.instantiate())
 		left_sword.add_child(sword_scene.instantiate())
+
+func set_body_visible(value: bool) -> void:
+	$Body.visible = value
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("Toggle VR"):

@@ -302,6 +302,9 @@ func to_menu() -> void:
 	_clear_scenes()
 	menu_s2 = null
 
+	if not multiplayer.is_server():
+		player_vr.set_body_visible(false)
+
 	var menu = MENU_SCENE.instantiate()
 	scene_container.add_child(menu)
 	current_scene = menu
@@ -384,6 +387,9 @@ func to_level(level_id: String) -> void:
 	var sword_res: Resource = load(LEVELS_PATH + "data/" + level_id + "/models/sword.glb")
 	if sword_res != null:
 		_setup_swords(sword_res)
+
+	if not multiplayer.is_server():
+		player_vr.set_body_visible(true)
 
 	current_scene = level
 

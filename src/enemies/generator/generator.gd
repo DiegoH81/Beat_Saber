@@ -301,7 +301,7 @@ func break_armor(i: int) -> void:
 func _tint(node: Node, color: Color) -> void:
 	if node is MeshInstance3D:
 		if not node.has_meta("untinted_material"):
-			node.set_meta("untinted_material", node.material_override)
+			node.set_meta("untinted_material", {"override": node.material_override})
 		var mat := StandardMaterial3D.new()
 		mat.albedo_color = color
 		mat.emission_enabled = true
@@ -317,7 +317,7 @@ func _tint(node: Node, color: Color) -> void:
 
 func _untint(node: Node) -> void:
 	if node.has_meta("untinted_material"):
-		node.material_override = node.get_meta("untinted_material")
+		node.material_override = node.get_meta("untinted_material")["override"]
 		node.remove_meta("untinted_material")
 	if node.has_meta("untinted_color"):
 		node.light_color = node.get_meta("untinted_color")

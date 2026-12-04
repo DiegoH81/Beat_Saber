@@ -6,6 +6,8 @@ const KEY_COLOR := "#c9a6ff"
 const FADE_TIME := 0.25
 const GLOW_COLOR := Color(0.72, 0.38, 1.0)
 const FIRST_STATION_ATTACK := 48.0
+const ARMORED_STEP_FROM := 51.0
+const ARMORED_STEP_TO := 61.0
 
 const STEPS := [
 	{"from": 1.0, "to": 8.5, "title": "POTENCIADORES",
@@ -16,11 +18,12 @@ const STEPS := [
 		"text": "Destrúyelos antes de que lleguen, el P1 no puede cortarlos"},
 	{"from": 28.5, "to": 36.0, "title": "RAYO",
 		"text": "Cuando el rayo se cargue, pulsa {ESPACIO} para activar el escudo"},
-	{"from": 51.0, "to": 59.5, "title": "CUBOS MORADOS",
-		"text": "Dispárales para quitarles el blindaje, así el P1 puede cortarlos"},
+	{"from": ARMORED_STEP_FROM, "to": ARMORED_STEP_TO, "title": "CUBOS BLINDADOS",
+		"text": "Un disparo por cubo morado. P1 remata con sus espadas."},
 ]
 
 @onready var _level := get_parent() as Level
+@onready var _p1_armored_hint: Label3D = $P1ArmoredHint
 
 var _coach: Control
 var _title: Label
@@ -51,11 +54,17 @@ func _start_song(special_indices: PackedInt32Array) -> void:
 		if _level.turret_controller:
 			_level.turret_controller.delay_first_station_attack(FIRST_STATION_ATTACK)
 		_build_coach()
-		set_process(true)
+	set_process(true)
 
 
 func _process(_delta: float) -> void:
 	var t := _level.generator.duration if _level.generator else 0.0
+	if multiplayer.is_server():
+		_p1_armored_hint.visible = t >= ARMORED_STEP_FROM and t < ARMORED_STEP_TO
+		if t >= ARMORED_STEP_TO:
+			set_process(false)
+		return
+
 	var current := -1
 	for i in STEPS.size():
 		if t >= STEPS[i].from and t < STEPS[i].to:
