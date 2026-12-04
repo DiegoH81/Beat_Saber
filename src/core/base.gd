@@ -16,6 +16,7 @@ func _ready() -> void:
 		_init_vr_server()
 		multiplayer.peer_connected.connect(_on_peer_connected)
 		multiplayer.peer_disconnected.connect(_on_peer_disconnected)
+		NetworkManager.connection_lost.connect(_reset_server)
 		return
 
 	get_viewport().use_xr = false
@@ -45,12 +46,12 @@ func _on_peer_connected(id: int) -> void:
 
 
 func _on_peer_disconnected(id: int) -> void:
-	MatchMetrics.finish_round("p2_desconectado")
 	print("Cliente desconectado: ", id)
 	_reset_server.call_deferred()
 
 
 func _reset_server() -> void:
+	MatchMetrics.finish_round("p2_desconectado")
 	NetworkManager.close_connection()
 	get_tree().reload_current_scene()
 
@@ -85,6 +86,8 @@ func _spawn_and_register_server_player() -> void:
 
 func _on_server_disconnected() -> void:
 	print("Conexión perdida, volviendo al menú e intentando reconectar...")
+	get_viewport().use_xr = false
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 	for c in scene_container.get_children():
 		if c is XROrigin3D:

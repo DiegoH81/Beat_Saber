@@ -58,6 +58,10 @@ func _start_song(special_indices: PackedInt32Array) -> void:
 
 
 func _process(_delta: float) -> void:
+	var peer := multiplayer.multiplayer_peer as ENetMultiplayerPeer
+	if not peer or peer.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED:
+		set_process(false)
+		return
 	var t := _level.generator.duration if _level.generator else 0.0
 	if multiplayer.is_server():
 		_p1_armored_hint.visible = t >= ARMORED_STEP_FROM and t < ARMORED_STEP_TO

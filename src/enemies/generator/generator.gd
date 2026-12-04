@@ -232,6 +232,9 @@ func set_active(active: bool) -> void:
 func _physics_process(delta: float) -> void:
 	if is_song_ended:
 		return
+	var peer := multiplayer.multiplayer_peer
+	if peer and peer.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED:
+		return
 
 	_beam_timer += delta
 	if not _beam_busy and _is_authority() and _beam_due():

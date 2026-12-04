@@ -11,6 +11,7 @@ enum Status { DISCONNECTED, POOR, FAIR, GOOD }
 const GOOD_PING_MS := 100
 const FAIR_PING_MS := 200
 const SAMPLE_INTERVAL_MS := 500
+const PEER_RESPONSE_TIMEOUT_MS := 5000
 const CONNECT_TIMEOUT_MS := 3000
 const RECONNECT_TIMEOUT_MS := 15000
 const RECONNECT_RETRY_MS := 1000
@@ -25,19 +26,22 @@ var _next_sample_ms := 0
 var _connect_deadline_ms := 0
 var _reconnect_deadline_ms := 0
 var _retry_at_ms := -1
+var _hosting := false
+var _peer_response_deadlines: Dictionary[int, int] = {}
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	multiplayer.peer_connected.connect(_on_peer_connected)
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
 	multiplayer.connected_to_server.connect(_on_connected_to_server)
-	multiplayer.server_disconnected.connect(_on_server_disconnected)
+	multiplayer.server_disconnected.connect(_on_server_disconnected, CONNECT_DEFERRED)
 	multiplayer.connection_failed.connect(_on_connection_failed)
 
 func start_server() -> Error:
 	var peer := ENetMultiplayerPeer.new()
 	var error := peer.create_server(port)
 	if error == OK:
+		_hosting = true
 		multiplayer.multiplayer_peer = peer
 		_sample_status()
 	return error
@@ -52,14 +56,16 @@ func connect_to_server(ip: String) -> Error:
 
 func close_connection() -> void:
 	cancel_reconnect()
+	_hosting = false
 	_close_peer()
 
 func _close_peer() -> void:
 	_connect_deadline_ms = 0
+	_peer_response_deadlines.clear()
 	var peer := multiplayer.multiplayer_peer as ENetMultiplayerPeer
 	if peer:
 		peer.close()
-		multiplayer.multiplayer_peer = null
+		multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	_set_status(Status.DISCONNECTED, -1)
 
 func cancel_reconnect() -> void:
@@ -75,9 +81,14 @@ func _open_client() -> Error:
 
 func _process(_delta: float) -> void:
 	var now := Time.get_ticks_msec()
+	for id in _peer_response_deadlines:
+		if now >= _peer_response_deadlines[id]:
+			_handle_connection_lost()
+			return
 	if now >= _next_sample_ms:
 		_next_sample_ms = now + SAMPLE_INTERVAL_MS
 		_sample_status()
+		_send_heartbeats()
 	if _connect_deadline_ms > 0 and now >= _connect_deadline_ms:
 		_on_connection_failed()
 	if not reconnecting:
@@ -89,6 +100,23 @@ func _process(_delta: float) -> void:
 		_retry_at_ms = -1
 		if _open_client() != OK:
 			_retry_at_ms = now + RECONNECT_RETRY_MS
+
+func _send_heartbeats() -> void:
+	var peer := multiplayer.multiplayer_peer as ENetMultiplayerPeer
+	if not peer or peer.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED:
+		return
+	for id in _peer_response_deadlines:
+		_heartbeat.rpc_id(id, false)
+
+@rpc("any_peer", "call_remote", "unreliable")
+func _heartbeat(is_response: bool) -> void:
+	var sender := multiplayer.get_remote_sender_id()
+	if not _peer_response_deadlines.has(sender):
+		return
+	if is_response:
+		_peer_response_deadlines[sender] = Time.get_ticks_msec() + PEER_RESPONSE_TIMEOUT_MS
+	else:
+		_heartbeat.rpc_id(sender, true)
 
 func _sample_status() -> void:
 	var peer := multiplayer.multiplayer_peer as ENetMultiplayerPeer
@@ -118,6 +146,7 @@ func _set_status(value: Status, ping: int) -> void:
 		status_changed.emit(status)
 
 func _on_peer_connected(id: int) -> void:
+	_peer_response_deadlines[id] = Time.get_ticks_msec() + PEER_RESPONSE_TIMEOUT_MS
 	if multiplayer.is_server():
 		var peer := multiplayer.multiplayer_peer as ENetMultiplayerPeer
 		if peer:
@@ -126,7 +155,8 @@ func _on_peer_connected(id: int) -> void:
 				remote.set_timeout(32, 2000, 4000)
 	_sample_status()
 
-func _on_peer_disconnected(_id: int) -> void:
+func _on_peer_disconnected(id: int) -> void:
+	_peer_response_deadlines.erase(id)
 	_sample_status()
 
 func _on_connected_to_server() -> void:
@@ -142,8 +172,14 @@ func _on_connected_to_server() -> void:
 	connected.emit()
 
 func _on_server_disconnected() -> void:
+	var peer := multiplayer.multiplayer_peer as ENetMultiplayerPeer
+	if not peer or peer.get_connection_status() != MultiplayerPeer.CONNECTION_DISCONNECTED:
+		return
+	_handle_connection_lost()
+
+func _handle_connection_lost() -> void:
 	_close_peer()
-	if not last_server_ip.is_empty():
+	if not _hosting and not last_server_ip.is_empty():
 		var now := Time.get_ticks_msec()
 		reconnecting = true
 		_reconnect_deadline_ms = now + RECONNECT_TIMEOUT_MS
