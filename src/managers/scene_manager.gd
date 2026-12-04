@@ -384,10 +384,6 @@ func to_level(level_id: String) -> void:
 		player_vr.rotation = level.spawn.rotation
 		apply_remote_tracking(level.spawn, player_vr)
 
-	var sword_res: Resource = load(LEVELS_PATH + "data/" + level_id + "/models/sword.glb")
-	if sword_res != null:
-		_setup_swords(sword_res)
-
 	if not multiplayer.is_server():
 		player_vr.set_body_visible(true)
 
@@ -403,26 +399,6 @@ func to_level(level_id: String) -> void:
 		_try_start_song()
 	else:
 		_report_level_ready.rpc_id(1, _round_id)
-
-
-func _setup_swords(sword_res: Resource) -> void:
-	if not player_vr:
-		return
-
-	if "right_sword" in player_vr and player_vr.right_sword:
-		for i in player_vr.right_sword.get_children():
-			if i.name == "sword":
-				i.queue_free()
-				break
-		player_vr.right_sword.add_child(sword_res.instantiate())
-
-	if "left_sword" in player_vr and player_vr.left_sword:
-		for i in player_vr.left_sword.get_children():
-			if i.name == "sword":
-				i.queue_free()
-				break
-		player_vr.left_sword.add_child(sword_res.instantiate())
-
 
 func load_level_scene(level_id: String) -> Level:
 	var level_scene: PackedScene

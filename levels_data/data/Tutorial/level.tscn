@@ -249,16 +249,15 @@ mesh = SubResource("QuadMesh_P1TutorialBackdrop")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.997644, -5.6042037)
 script = ExtResource("10_p2_tutorial")
 
-[node name="P1ArmoredHint" type="Label3D" parent="P2TextNodes" index="0"]
+[node name="P1ArmoredHint" type="Label3D" parent="P2TextNodes" index="0" unique_id=1546326570]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
 visible = false
-position = Vector3(0, 1.1, 0)
 pixel_size = 0.0025
 modulate = Color(0.94, 0.88, 1, 1)
 text = "CUBOS BLINDADOS
 Espera el disparo de la torreta.
 Cuando el cubo deje de ser morado, córtalo con tus espadas."
 font_size = 42
-outline_size = 12
 
 [node name="GPUParticles3D" type="GPUParticles3D" parent="." index="9" unique_id=2111852031]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.8317559, 0)
