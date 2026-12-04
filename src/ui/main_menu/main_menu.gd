@@ -82,16 +82,10 @@ func _ready() -> void:
 		return
 
 	MatchMetrics.open_host_menu()
-	var _finding_ip: String = ""
-	for addr in IP.get_local_addresses():
-		if addr.begins_with("192.168.") or addr.begins_with("10."):
-			_finding_ip = addr
-		if addr.begins_with("172."):
-			var second := int(addr.split(".")[1])
-			if second >= 16 and second <= 31:
-				_finding_ip = addr
-
-	(ip.mesh as TextMesh).text = "IP: " + _finding_ip
+	var host_ip := _get_host_ip()
+	var ip_text := ip.mesh as TextMesh
+	ip_text.text = "IP: " + host_ip if not host_ip.is_empty() else "IP no disponible"
+	ip.show()
 
 	play_button.is_enabled = false
 	pop_up_3d.visible = true
@@ -100,6 +94,40 @@ func _ready() -> void:
 
 	ProgressManager.progress_changed.connect(_refresh_level_buttons)
 	_refresh_level_buttons()
+
+
+func _get_host_ip() -> String:
+	var addresses := PackedStringArray()
+	for address in IP.get_local_addresses():
+		if address.contains(":") or address.begins_with("127.") or address == "0.0.0.0":
+			continue
+		if not addresses.has(address):
+			addresses.append(address)
+
+	if addresses.size() == 1:
+		return addresses[0]
+	if addresses.is_empty() or not OS.has_feature("windows"):
+		return ""
+
+	var output: Array = []
+	var route_command := OS.get_environment("SystemRoot").path_join("System32/route.exe")
+	if OS.execute(route_command, ["print", "-4", "0.0.0.0"], output) != 0:
+		return ""
+
+	# Active routes include the local interface address. Persistent routes do not.
+	var preferred_ip := ""
+	var best_metric := -1
+	for line in String(output[0]).split("\n", false):
+		var columns := line.replace("\t", " ").strip_edges().split(" ", false)
+		if columns.size() != 5 or columns[0] != "0.0.0.0" or columns[1] != "0.0.0.0":
+			continue
+		if not addresses.has(columns[3]) or not columns[4].is_valid_int():
+			continue
+		var metric := columns[4].to_int()
+		if best_metric == -1 or metric < best_metric:
+			preferred_ip = columns[3]
+			best_metric = metric
+	return preferred_ip
 
 
 func _process(_delta: float) -> void:
