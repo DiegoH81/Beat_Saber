@@ -31,9 +31,7 @@ func _ready() -> void:
 	set_process(false)
 
 func start_spawning(reference_camera: Camera3D, practice_duration: float = 0.0, practice_delay: float = 0.0) -> void:
-	if scene == null or reference_camera == null or not multiplayer.is_server():
-		return
-	if multiplayer.get_peers().is_empty():
+	if scene == null or reference_camera == null or not _can_spawn():
 		return
 	var basis := reference_camera.global_transform.basis
 	var forward := Vector3(-basis.z.x, 0.0, -basis.z.z).normalized()
@@ -41,9 +39,19 @@ func start_spawning(reference_camera: Camera3D, practice_duration: float = 0.0, 
 	_spawn_center = reference_camera.global_position + forward * spawn_distance
 	_spawn_center.y += fall_distance * 0.5
 	if practice_duration > 0.0:
+		var peer := multiplayer.multiplayer_peer
 		await get_tree().create_timer(practice_delay, false).timeout
+		if not _can_spawn() or multiplayer.multiplayer_peer != peer:
+			return
 		_spawn_tutorial_powerups(practice_duration)
 	set_process(true)
+
+func _can_spawn() -> bool:
+	var peer := multiplayer.multiplayer_peer
+	return peer != null \
+		and peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED \
+		and multiplayer.is_server() \
+		and not multiplayer.get_peers().is_empty()
 
 func preview_model(kind: String) -> Node3D:
 	var model := Node3D.new()
@@ -58,6 +66,9 @@ func _spawn_tutorial_powerups(practice_duration: float) -> void:
 		_next_id += 1
 
 func _process(delta: float) -> void:
+	if not _can_spawn():
+		set_process(false)
+		return
 	_time += delta
 	if _time < spawn_interval or _objects.size() >= max_objects:
 		return
