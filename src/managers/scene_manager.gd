@@ -7,11 +7,8 @@ var base: Node = null
 
 
 const MENU_S2_SCENE: PackedScene = preload("res://src/ui/menu_P2/menu_P2.tscn")
-const VR_FAILURE_SCENE: PackedScene = preload("res://src/ui/vr_failure/vr_failure.tscn")
-const VR_FAILURE_QUIT_SECONDS: int = 10
 
 var menu_s2: Node = null
-var vr_failure_active := false
 
 
 @onready var first_scene: PackedScene = preload("res://src/ui/main_menu/main_menu_3D.tscn")
@@ -48,7 +45,6 @@ func reset() -> void:
 	_song_started = false
 	_ready_peers.clear()
 	_last_dispatch_key = ""
-	vr_failure_active = false
 
 
 func on_connection_lost() -> void:
@@ -61,7 +57,6 @@ func on_connection_lost() -> void:
 	_level_loaded = false
 	_song_started = false
 	_ready_peers.clear()
-	vr_failure_active = false
 
 
 func apply_remote_tracking(source_node: Node3D, target_node: Node3D) -> void:
@@ -136,12 +131,7 @@ func request_menu() -> void:
 
 
 func sync_state_to(peer_id: int) -> void:
-	if not multiplayer.is_server():
-		return
-	if vr_failure_active:
-		_show_vr_failure.rpc_id(peer_id)
-		return
-	if current_level_id.is_empty():
+	if not multiplayer.is_server() or current_level_id.is_empty():
 		return
 	if _song_started:
 		_load_new_round(current_level_id)
@@ -208,73 +198,16 @@ func _start_song(round_id: int, special_indices: PackedInt32Array) -> void:
 
 @rpc("authority", "call_local", "reliable")
 func _start_menu() -> void:
-	if vr_failure_active:
-		return
 	to_menu()
 
 
-func show_vr_failure() -> void:
-	if not multiplayer.is_server() or vr_failure_active or not is_instance_valid(scene_container):
-		return
-	MatchMetrics.finish_round("visor_vr_desconectado")
-	if _has_remote_peers():
-		_show_vr_failure.rpc()
-	else:
-		_show_vr_failure()
-
-
+# Keep the RPC signature for clients built before the VR notice was removed.
 @rpc("authority", "call_local", "reliable")
 func _show_vr_failure() -> void:
-	if vr_failure_active or not is_instance_valid(scene_container):
-		return
-	vr_failure_active = true
-	_transition_id += 1
-	current_level_id = ""
-	_pending_level = ""
-	_level_loaded = false
-	_song_started = false
-	_ready_peers.clear()
-	_last_dispatch_key = ""
-	AudioManager.stop_music()
-
-	var is_host := multiplayer.is_server()
-	get_viewport().use_xr = false
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	if is_instance_valid(player_vr):
-		player_vr.is_paused = true
-
-	_clear_scenes()
-	menu_s2 = null
-	var screen := VR_FAILURE_SCENE.instantiate()
-	var countdown: Label = screen.get_node("%Countdown")
-	if not is_host:
-		countdown.hide()
-		var description: Label = screen.get_node("%Description")
-		description.text = "El visor VR del jugador 1 se desconectó. La partida se cerrará en unos segundos."
-	scene_container.add_child(screen)
-	current_scene = screen
-	if is_host:
-		_countdown_to_quit(countdown)
-
-
-func _countdown_to_quit(countdown: Label) -> void:
-	var tree := get_tree()
-	var deadline := Time.get_ticks_msec() + VR_FAILURE_QUIT_SECONDS * 1000
-	var last_seconds := 0
-	while is_instance_valid(countdown):
-		var seconds_left := ceili((deadline - Time.get_ticks_msec()) / 1000.0)
-		if seconds_left <= 0:
-			tree.quit()
-			return
-		if seconds_left != last_seconds:
-			countdown.text = "El juego se cerrará en %d s" % seconds_left
-			last_seconds = seconds_left
-		await tree.process_frame
+	pass
 
 
 func _dispatch_level(level_id: String) -> void:
-	if vr_failure_active:
-		return
 	if not _is_valid_level_id(level_id):
 		push_warning("SceneManager: nivel inválido: %s" % level_id)
 		return
