@@ -114,7 +114,6 @@ func _get_host_ip() -> String:
 	if OS.execute(route_command, ["print", "-4", "0.0.0.0"], output) != 0:
 		return ""
 
-	# Active routes include the local interface address. Persistent routes do not.
 	var preferred_ip := ""
 	var best_metric := -1
 	for line in String(output[0]).split("\n", false):

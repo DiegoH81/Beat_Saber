@@ -156,7 +156,7 @@ spawn = NodePath("Spawn")
 song_name = "Seven_nation_army"
 
 [node name="Spawn" type="Node3D" parent="." index="0" unique_id=1337766404]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.164, 0.7, 1.407)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.164, 0.5, 1.407)
 
 [node name="Sun" parent="." index="1" unique_id=1999535529]
 transform = Transform3D(1, 0, 0, 0, 0.9241243, 0.38209203, 0, -0.38209203, 0.9241243, 0, 12.631232, 19.603634)
