@@ -100,11 +100,19 @@ func _ready() -> void:
 
 
 func _show_host_notice(message: String) -> void:
+	# Espera a que SceneManager.to_menu() termine el fade y recoloque al jugador.
+	await get_tree().create_timer(0.8).timeout
+	if not is_inside_tree():
+		print("[Aviso P1] El menú se cerró antes de mostrar el aviso")
+		return
+	# En VR se ve por la XRCamera3D del jugador; sin VR, por la cámara actual
+	# del viewport (la Camera3D del menú tiene current = true).
 	var camera: Node3D = null
-	if is_instance_valid(SceneManager.player_vr):
+	if get_viewport().use_xr and is_instance_valid(SceneManager.player_vr):
 		camera = SceneManager.player_vr.find_child("XRCamera3D", true, false) as Node3D
 	if not camera:
 		camera = get_viewport().get_camera_3d()
+	print("[Aviso P1] Mostrando '%s' en %s" % [message, camera.get_path() if camera else "<sin cámara>"])
 	Notice3D.display_on(camera, message, "Puede volver a unirse con tu IP", 5.0)
 
 

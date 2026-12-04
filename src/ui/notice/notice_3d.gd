@@ -32,6 +32,7 @@ func _init() -> void:
 	_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_material.no_depth_test = true
+	_material.disable_fog = true
 	_material.render_priority = 10
 	_material.albedo_color = Color(0.06, 0.03, 0.12, _bg_alpha)
 
