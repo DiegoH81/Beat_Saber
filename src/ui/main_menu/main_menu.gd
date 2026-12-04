@@ -82,6 +82,9 @@ func _ready() -> void:
 		return
 
 	MatchMetrics.open_host_menu()
+	var notice := NetworkManager.take_notice()
+	if not notice.is_empty():
+		_show_host_notice.call_deferred(notice)
 	var host_ip := _get_host_ip()
 	var ip_text := ip.mesh as TextMesh
 	ip_text.text = "Invita a tu amigo: " + host_ip if not host_ip.is_empty() else "IP no disponible"
@@ -94,6 +97,23 @@ func _ready() -> void:
 
 	ProgressManager.progress_changed.connect(_refresh_level_buttons)
 	_refresh_level_buttons()
+
+
+func _show_host_notice(message: String) -> void:
+	# Espera a que SceneManager.to_menu() termine el fade y recoloque al jugador.
+	await get_tree().create_timer(0.8).timeout
+	if not is_inside_tree():
+		print("[Aviso P1] El menú se cerró antes de mostrar el aviso")
+		return
+	# En VR se ve por la XRCamera3D del jugador; sin VR, por la cámara actual
+	# del viewport (la Camera3D del menú tiene current = true).
+	var camera: Node3D = null
+	if get_viewport().use_xr and is_instance_valid(SceneManager.player_vr):
+		camera = SceneManager.player_vr.find_child("XRCamera3D", true, false) as Node3D
+	if not camera:
+		camera = get_viewport().get_camera_3d()
+	print("[Aviso P1] Mostrando '%s' en %s" % [message, camera.get_path() if camera else "<sin cámara>"])
+	Notice3D.display_on(camera, message, "Puede volver a unirse con tu IP", 5.0)
 
 
 func _get_host_ip() -> String:

@@ -13,14 +13,16 @@ const FAIR_PING_MS := 200
 const SAMPLE_INTERVAL_MS := 500
 const PEER_RESPONSE_TIMEOUT_MS := 5000
 const CONNECT_TIMEOUT_MS := 3000
-const RECONNECT_TIMEOUT_MS := 15000
+const RECONNECT_TIMEOUT_MS := 30000
 const RECONNECT_RETRY_MS := 1000
+const RECONNECT_ATTEMPT_MS := 3000
 
 var port := 8910
 var last_server_ip := ""
 var status: Status = Status.DISCONNECTED
 var latency_ms := -1
 var reconnecting := false
+var pending_notice := ""
 
 var _next_sample_ms := 0
 var _connect_deadline_ms := 0
@@ -68,6 +70,11 @@ func _close_peer() -> void:
 		multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	_set_status(Status.DISCONNECTED, -1)
 
+func take_notice() -> String:
+	var notice := pending_notice
+	pending_notice = ""
+	return notice
+
 func cancel_reconnect() -> void:
 	reconnecting = false
 	_retry_at_ms = -1
@@ -98,7 +105,9 @@ func _process(_delta: float) -> void:
 		reconnect_failed.emit()
 	elif _retry_at_ms >= 0 and now >= _retry_at_ms:
 		_retry_at_ms = -1
-		if _open_client() != OK:
+		if _open_client() == OK:
+			_connect_deadline_ms = now + RECONNECT_ATTEMPT_MS
+		else:
 			_retry_at_ms = now + RECONNECT_RETRY_MS
 
 func _send_heartbeats() -> void:

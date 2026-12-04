@@ -14,6 +14,7 @@ func _ready() -> void:
 	NetworkManager.reconnect_failed.connect(_on_reconnect_failed)
 	if NetworkManager.reconnecting:
 		keyboard.set_status("Reconectando…")
+		Notice2D.display(get_tree(), "¡Te desconectaste!", "Reconectando a %s…" % NetworkManager.last_server_ip)
 
 
 func _on_address_submitted(ip: String) -> void:
@@ -23,6 +24,7 @@ func _on_address_submitted(ip: String) -> void:
 		keyboard.set_status("Escribe una IP válida.")
 		return
 	_connecting = true
+	Notice2D.dismiss(get_tree())
 	MatchMetrics.remember_ip_submission((Time.get_ticks_msec() - _opened_ms) / 1000.0)
 	keyboard.set_status("Conectando…")
 	var error := NetworkManager.connect_to_server(ip)
@@ -32,6 +34,7 @@ func _on_address_submitted(ip: String) -> void:
 
 func _on_connected() -> void:
 	keyboard.set_status("Conectado")
+	Notice2D.display(get_tree(), "¡Conectado!", "", 2.0)
 
 
 func _on_connection_failed() -> void:
@@ -43,6 +46,7 @@ func _on_connection_failed() -> void:
 
 func _on_reconnect_failed() -> void:
 	_show_error("No se pudo reconectar.")
+	Notice2D.display(get_tree(), "No se pudo reconectar", "Revisa tu wifi y vuelve a escribir la IP", 6.0)
 
 
 func _show_error(message: String) -> void:
