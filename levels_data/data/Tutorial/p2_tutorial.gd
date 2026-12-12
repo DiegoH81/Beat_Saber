@@ -23,7 +23,7 @@ const STEPS := [
 ]
 
 @onready var _level := get_parent() as Level
-@onready var _p1_armored_hint: Label3D = $P1ArmoredHint
+@onready var _p1_armored_hint: Node3D =$P1ArmoredHint
 
 var _coach: Control
 var _title: Label

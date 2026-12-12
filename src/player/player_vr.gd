@@ -16,18 +16,15 @@ signal pause
 @export var mouse_sensitivity: float = 0.003
 @export var move_speed: float = 3.0
 
-var xr_interface: OpenXRInterface
+var xr_interface: XRInterface
 var is_vr_active: bool = false
 var rotation_target: Vector3 = Vector3.ZERO
 
 const SWORD_SCENE: PackedScene = preload("res://levels_data/data/Tutorial/models/sword.glb")
 const HOLD_TIME: float = 1.5
-const HEAD_TRACKING_TIMEOUT: float = 3.0
 var timer = HOLD_TIME
 var is_paused: bool = false
 var _fade_alpha: float = 0.0
-var _had_head_tracking := false
-var _head_tracking_lost_for := 0.0
 
 func _ready() -> void:
 	ring.visible = false
@@ -41,11 +38,7 @@ func _ready() -> void:
 		set_process_unhandled_input(false)
 		return
 
-	xr_interface = XRServer.find_interface("OpenXR") as OpenXRInterface
-	if xr_interface:
-		xr_interface.session_stopping.connect(_on_xr_session_lost)
-		xr_interface.session_loss_pending.connect(_on_xr_session_lost)
-		xr_interface.instance_exiting.connect(_on_xr_session_lost)
+	xr_interface = XRServer.find_interface("OpenXR")
 	
 	if xr_interface and xr_interface.is_initialized():
 		enable_vr_mode()
@@ -72,12 +65,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		rotation.y = rotation_target.y
 
 func enable_vr_mode() -> void:
-	if SceneManager.vr_failure_active or not xr_interface or not xr_interface.is_initialized():
-		return
-	if xr_interface.get_session_state() >= OpenXRInterface.SESSION_STATE_STOPPING:
-		return
-	_had_head_tracking = false
-	_head_tracking_lost_for = 0.0
 	is_vr_active = true
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	get_viewport().use_xr = true
@@ -93,14 +80,6 @@ func enable_keyboard_mode() -> void:
 	print("WIMP on (Server)")
 
 func _process(delta: float) -> void:
-	if SceneManager.vr_failure_active:
-		ring.hide()
-		return
-	if is_vr_active:
-		_check_head_tracking(delta)
-		if not is_vr_active:
-			return
-
 	if not is_paused and right_hand.global_position.distance_to(left_hand.global_position) < 0.15:
 		ring.visible = true
 		timer -= delta
@@ -146,26 +125,6 @@ func _process(delta: float) -> void:
 		global_position.y += move_speed * delta
 	if Input.is_key_pressed(KEY_SHIFT):
 		global_position.y -= move_speed * delta
-
-func _check_head_tracking(delta: float) -> void:
-	if not xr_interface.is_initialized():
-		_on_xr_session_lost()
-		return
-
-	var tracker := XRServer.get_tracker(&"head") as XRPositionalTracker
-	var pose := tracker.get_pose(&"default") if tracker else null
-	if pose and pose.has_tracking_data and pose.tracking_confidence != XRPose.XR_TRACKING_CONFIDENCE_NONE:
-		_had_head_tracking = true
-		_head_tracking_lost_for = 0.0
-	elif _had_head_tracking:
-		_head_tracking_lost_for += delta
-		if _head_tracking_lost_for >= HEAD_TRACKING_TIMEOUT:
-			_on_xr_session_lost()
-
-func _on_xr_session_lost() -> void:
-	if is_vr_active:
-		enable_keyboard_mode()
-		SceneManager.show_vr_failure.call_deferred()
 
 func fade_to(target: float, duration: float = 0.5) -> void:
 	var mat := fade.material_override as ShaderMaterial
