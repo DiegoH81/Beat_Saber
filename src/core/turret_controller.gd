@@ -14,8 +14,8 @@ const CADENCE_BOOST_MS := 5000
 const SHIELD_DURATION := 3.0
 const SHIELD_COLUMNS := 4
 const SHIELD_KEY := KEY_SPACE
-const STATION_ATTACK_INTERVAL := 18.0
-const STATION_WARNING_TIME := 2.2
+const STATION_ATTACK_INTERVAL := 12.0
+const STATION_WARNING_TIME := 1.25
 const STATION_RECOVERY_TIME := 5.0
 
 enum StationState { READY, WARNING, OFFLINE }
@@ -266,7 +266,7 @@ func _show_remote_turret(index: int, aim: Quaternion) -> void:
 	_turret_head.basis = mount.basis.inverse() * Basis(aim)
 
 func start_station_attacks(song: Generator) -> void:
-	if not multiplayer.is_server() and turrets.size() > 1:
+	if turrets.size() > 1:
 		_station_song = song
 		song.song_ended.connect(_stop_station_attacks, CONNECT_ONE_SHOT)
 
@@ -296,12 +296,21 @@ func _update_station_attack(delta: float) -> void:
 			_set_station_state(StationState.OFFLINE)
 			_show_station_blast(_turret_mounts[_station_target].origin)
 			if current_index == _station_target:
+				_report_station_hit.rpc_id(1, SceneManager._round_id)
 				changed_to_turret(_next_available_station(1))
 				_shake_camera(Vector2(0.3, 0.05), 0.32)
 		StationState.OFFLINE:
 			_set_station_state(StationState.READY)
 			_station_target = -1
 			_station_timer = STATION_ATTACK_INTERVAL
+
+@rpc("any_peer", "call_remote", "reliable")
+func _report_station_hit(round_id: int) -> void:
+	if not multiplayer.is_server() or not multiplayer.get_peers().has(multiplayer.get_remote_sender_id()):
+		return
+	if round_id != SceneManager._round_id or not is_instance_valid(_station_song) or _station_song.is_song_ended:
+		return
+	ScoreManager.register_miss(true, "torreta")
 
 func _set_station_state(state: StationState) -> void:
 	_station_state = state

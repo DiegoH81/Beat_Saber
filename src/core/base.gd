@@ -45,14 +45,17 @@ func _on_peer_connected(id: int) -> void:
 
 
 func _on_peer_disconnected(id: int) -> void:
-	MatchMetrics.finish_round("p2_desconectado")
 	print("Cliente desconectado: ", id)
-	_reset_server.call_deferred()
+	_return_to_menu_after_disconnect.call_deferred()
 
 
-func _reset_server() -> void:
-	NetworkManager.close_connection()
-	get_tree().reload_current_scene()
+func _return_to_menu_after_disconnect() -> void:
+	if not multiplayer.get_peers().is_empty():
+		return
+	MatchMetrics.finish_round("p2_desconectado")
+	MatchMetrics.reset_session()
+	NetworkManager.pending_notice = "El jugador 2 se desconectó"
+	SceneManager.to_menu()
 
 
 func _start_server() -> bool:
@@ -85,6 +88,8 @@ func _spawn_and_register_server_player() -> void:
 
 func _on_server_disconnected() -> void:
 	print("Conexión perdida, volviendo al menú e intentando reconectar...")
+	get_viewport().use_xr = false
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 	for c in scene_container.get_children():
 		if c is XROrigin3D:

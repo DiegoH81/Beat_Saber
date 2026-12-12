@@ -7,7 +7,7 @@ signal misses_updated(new_misses: float)
 
 const MAX_MISSES: int = 20
 const DOUBLE_SCORE_DURATION_MS: int = 5000
-const BEAM_MISS_COST: float = 0.25
+const BEAM_MISS_COST: float = 8.0
 
 var current_score: int = 0
 var current_combo: int = 0
@@ -86,13 +86,13 @@ func register_miss(special: bool = false, kind: String = "amarillo") -> void:
 	_broadcast_state(0.0, false)
 
 func register_beam_hit() -> void:
-	if ignore_p2_errors:
-		return
 	misses += BEAM_MISS_COST
+	current_combo = 0
 	if multiplayer.is_server():
 		var player := "P2" if not multiplayer.get_peers().is_empty() else "sin_p2"
 		MatchMetrics.record_failure(player, "laser", misses)
 	misses_updated.emit(misses)
+	combo_updated.emit(current_combo)
 	_broadcast_state(float(current_multiplier_hits) / pow(2, multiplier_level), false)
 
 func reset_score() -> void:

@@ -2,15 +2,12 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://6bur43imid8f"
+uid="uid://dxvln1uyvsas6"
 path.s3tc="res://.godot/imported/Skeleton_Image_2.jpg-d8b5104b117add2784bd33f7e70d8792.s3tc.ctex"
 path.etc2="res://.godot/imported/Skeleton_Image_2.jpg-d8b5104b117add2784bd33f7e70d8792.etc2.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
-}
-generator_parameters={
-"md5": "2e15e460e981818422942bb6762d20bd"
 }
 
 [deps]

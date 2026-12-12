@@ -201,6 +201,12 @@ func _start_menu() -> void:
 	to_menu()
 
 
+# Keep the RPC signature for clients built before the VR notice was removed.
+@rpc("authority", "call_local", "reliable")
+func _show_vr_failure() -> void:
+	pass
+
+
 func _dispatch_level(level_id: String) -> void:
 	if not _is_valid_level_id(level_id):
 		push_warning("SceneManager: nivel inválido: %s" % level_id)

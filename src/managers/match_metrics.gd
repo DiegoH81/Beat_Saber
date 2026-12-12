@@ -75,6 +75,7 @@ func begin_round(level_id: String) -> void:
 		"fallos_bloque_p1": 0,
 		"fallos_amarillo_p2": 0,
 		"fallos_blindado_p2": 0,
+		"fallos_torreta_p2": 0,
 		"fallos_laser_p2": 0,
 		"fallos_laser_sin_p2": 0,
 		"fallos_totales": 0,
